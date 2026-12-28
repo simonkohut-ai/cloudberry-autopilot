@@ -15,6 +15,7 @@ from urllib.parse import parse_qs, urlsplit
 
 sys.path.insert(0, str(Path(__file__).parents[1]))
 posts, calls, captions = [], [], {}
+account, reads = {"username": "cloudberry.digital"}, []
 
 
 class FakeInstagram(BaseHTTPRequestHandler):
@@ -28,8 +29,15 @@ class FakeInstagram(BaseHTTPRequestHandler):
 
     def do_GET(self):
         path = urlsplit(self.path).path
-        if path.endswith("/me"):
-            self.reply({"user_id": "77", "username": "x"})
+        reads.append(path)
+        if self.headers["Authorization"] != "Bearer test":      # Meta quotes a bad token in its answer
+            self.reply({"error": f"Malformed access token {self.headers['Authorization'][7:]}"}, 400)
+        elif path == "/v27.0/77":
+            self.reply({"id": "77", **account})
+        elif path == "/v27.0/me/assigned_instagram_accounts":
+            self.reply({"data": [{"id": "5", "username": "someone.else"}, {"id": "77", **account}]})
+        elif path.endswith("/77/content_publishing_limit"):
+            self.reply({"data": [{"quota_usage": 2, "config": {"quota_total": 50, "quota_duration": 86400}}]})
         elif path.endswith("/media"):
             self.reply({"data": posts})
         else:
@@ -49,7 +57,7 @@ class FakeInstagram(BaseHTTPRequestHandler):
 
 server = HTTPServer(("127.0.0.1", 0), FakeInstagram)
 threading.Thread(target=server.serve_forever, daemon=True).start()
-os.environ.update(IG_HOST=f"http://127.0.0.1:{server.server_port}", IG_ACCESS_TOKEN="test",
+os.environ.update(IG_HOST=f"http://127.0.0.1:{server.server_port}", IG_ACCESS_TOKEN="test", IG_USER_ID="77",
                   IMAGE_BASE_URL="https://example.com/repo/sha", NO_PROXY="127.0.0.1", LIVE="false")
 
 import io
@@ -561,6 +569,28 @@ for text, is_copy in (("Neoprávnená osoba mohla získať meno, telefónne čí
                       ("Včera útočníci získali prístup do systému jej dodávateľa a mohli vidieť mená, čísla a adresy.", True)):
     assert bool(writer._copied(dict(good, caption=text), [SOURCE])) == is_copy, text
 
+# --- Line breaks ---
+assert design.units("Ide asi o 0,1 % zásielok v Česku.") == ["Ide", "asi", "o 0,1 %", "zásielok", "v Česku."]
+assert design.units("Do 26. Potom do 26. mája") == ["Do", "26.", "Potom", "do", "26. mája"]
+assert design.units("A v roku 2026. Potom 26. decembra") == ["A v roku", "2026.", "Potom", "26. decembra"]
+assert design.units("Stojí 5,99 € a váži 200 g, k tomu „v cene“ 10% zľava") == [
+    "Stojí", "5,99 €", "a váži", "200 g,", "k tomu", "„v cene“", "10%", "zľava"]
+sample_text = "Packeta zistila 26. decembra incident v systéme u dodávateľa. Podľa Packety ide asi o 0,1 % zásielok a k tomu 5 eur."
+for size in range(34, 110, 2):
+    for family in ("Inter", "SpaceGrotesk"):
+        for width in (500, 888):
+            for line in design.Type(family, size, 400, 0, 1).wrap(sample_text, width)[:-1]:
+                last = line.split()[-1]
+                assert not (len(last) == 1 and last.isalpha()) and not last[-1].isdigit() and last != "26.", line
+long = design.headline("1000000000 najneuveriteľnejšieprepracované", 92, 52, 640)
+assert len(long.lines) == 2 and design.Type("SpaceGrotesk", 52, 700, -0.02, 1).width("1000000000 najneuveriteľnejšieprepracované") > 888
+assert max(map(long.type.width, long.lines)) <= design.W - 2 * design.M, "never over the edge"
+
+# --- Wording and foreign facts ---
+post, rejected, sent = write(pick(story(G1)), turn(about(G1)), judge("x"), turn(about(G1)), judge(), news=True)
+assert kinds(sent) == "CEPFEF" and all(writer.WORDING in prompt(sent[n]) for n in (1, 2, 4)), "also in corrections"
+assert all(writer.FOREIGN in prompt(sent[n]) for n in (1, 3, 5)) and "SMARTmania.cz" not in str(NEWS["feeds"])
+
 # --- Limits ---
 assert (TIPS["research_searches"], TIPS["check_searches"], TIPS["max_searches_per_run"], TIPS["max_cost_per_run_usd"]) == (4, 2, 16, 1.0)
 assert (NEWS["max_cost_per_run_usd"], NEWS["reserve_usd"]) == (0.30, 0.03) and "official_domains" not in NEWS
@@ -733,6 +763,48 @@ with tempfile.TemporaryDirectory() as tmp:
     bot.CFG = dict(TIPS, paused=False)
     accepted.rename(bot.FILE)
 
+    # A post that was reviewed earlier is not written again: no AI call, and its files stay as they are.
+    asked.clear()
+    kept = {f.name: f.read_bytes() for f in bot.FOLDER.iterdir()}
+    os.environ["LIVE"] = "true"
+    bot.create()
+    os.environ["LIVE"] = "false"
+    assert not asked and kept == {f.name: f.read_bytes() for f in bot.FOLDER.iterdir()}
+
+    # The check command only reads, stops at a wrong account and never shows the token.
+    def check(**env):
+        before, old_env = len(calls), {k: os.environ[k] for k in env}
+        os.environ.update(env)
+        printed, error = io.StringIO(), ""
+        with contextlib.redirect_stdout(printed):
+            try:
+                bot.check_instagram()
+            except SystemExit as e:
+                error = str(e)
+        os.environ.update(old_env)
+        assert len(calls) == before and not posts, "the check must never write"
+        return printed.getvalue(), error
+
+    printed, error = check()
+    assert "cloudberry.digital" in printed and "48 of 50 posts left" in printed and not error
+    _, error = check(IG_ACCESS_TOKEN="SECRET123")
+    assert "Instagram check failed" in error and "Malformed" in error and "SECRET123" not in error
+    for bad in ("", "SECRET 123", "SECRET\n123"):
+        printed, error = check(IG_ACCESS_TOKEN=bad)
+        assert "IG_ACCESS_TOKEN is missing" in error and "SECRET" not in printed + error
+    assert "ID of cloudberry.digital is 77" in check(IG_USER_ID="")[1]
+    assert "numeric" in check(IG_USER_ID="me")[1]
+    account["username"] = "someone.wrong"
+    printed, error = check()
+    assert "belongs to someone.wrong, not to cloudberry.digital" in error and "Connected" not in printed
+    before = len(calls)
+    try:
+        bot.publish()
+        raise AssertionError("must not post to another account")
+    except RuntimeError:
+        assert len(calls) == before and not posts
+    account["username"] = "cloudberry.digital"
+
     bot.publish()
     assert len(posts) == 1
     saved = json.loads(bot.FILE.read_text(encoding="utf-8"))
@@ -740,5 +812,10 @@ with tempfile.TemporaryDirectory() as tmp:
     bot.publish()
     assert len(posts) == 1, "posted twice"
     assert sum("image_url" in c for c in calls) == saved["images"] == 5
+    # The AI label belongs on the carousel only. Meta returns an error if a child has it.
+    assert all(("is_ai_generated" in c) == (c.get("media_type") == "CAROUSEL") for c in calls)
+    assert [c["is_ai_generated"] for c in calls if "is_ai_generated" in c] == ["true"]
+    assert not any(p.endswith("/me") for p in reads), "the account ID comes from IG_USER_ID"
+    assert instagram.requests and "graph.facebook.com" in Path(instagram.__file__).read_text(encoding="utf-8")
 
 print("ALL TESTS PASSED")

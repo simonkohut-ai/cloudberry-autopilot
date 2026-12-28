@@ -67,6 +67,7 @@ jobs:
         run: python bot.py publish
         env:
           IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          IG_USER_ID: ${{ vars.IG_USER_ID }}
 
       - name: Remember what was posted
         if: env.LIVE == 'true'

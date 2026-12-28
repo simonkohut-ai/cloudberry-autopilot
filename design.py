@@ -1,4 +1,5 @@
 """Draw the CloudBerry carousel as 1080x1350 JPEGs, following the CloudBerry brand guide."""
+import re
 from datetime import date
 from pathlib import Path
 
@@ -15,6 +16,22 @@ THEMES = {"light": (INK, MUTED, "on", "off"),
           "amber": (INK, INK, "ink", "paleamber")}
 
 
+def units(text):
+    """Split into parts that stay on one line: numbers with their units, and one-letter words with the next word."""
+    out, tied, words = [], False, text.split()
+    for word, following in zip(words, words[1:] + [""]):
+        if tied or (out and word[0] in "%‰€$£°" and out[-1][-1].isdigit()):
+            out[-1] += " " + word
+        else:
+            out.append(word)
+        bare = word.lstrip("„“\"'(")
+        number = re.fullmatch(r"[+-]?\d[\d.,:/]*", bare)
+        tied = bare.lower() in tuple("aikosuvz") or bool(number and bare[-1].isdigit())
+        if number and bare[-1] == ".":          # "26. decembra", but not the end of a sentence
+            tied = following[:1].islower()
+    return out
+
+
 class Type:
     def __init__(self, family, size, weight, tracking, leading):
         self.f = ImageFont.truetype(str(ROOT / "fonts" / f"{family}.ttf"), size)
@@ -25,9 +42,9 @@ class Type:
     def width(self, text):
         return self.f.getlength(text) + self.track * max(0, len(text) - 1)
 
-    def wrap(self, text, width):
+    def wrap(self, text, width, split=False):
         lines, line = [], ""
-        for word in text.split():
+        for word in text.split() if split else units(text):
             trial = f"{line} {word}".strip()
             if line and self.width(trial) > width:
                 lines.append(line)
@@ -54,6 +71,9 @@ class Block:
             self.height = len(self.lines) * self.type.step
             if self.height <= height and max(map(self.type.width, self.lines)) <= W - 2 * M:
                 break
+        if max(map(self.type.width, self.lines)) > W - 2 * M:       # rather a loose break than text over the edge
+            self.lines = self.type.wrap(text, W - 2 * M, split=True)
+            self.height = len(self.lines) * self.type.step
 
     def draw(self, d, y, color):
         for i, line in enumerate(self.lines):

@@ -213,6 +213,9 @@ def _limits(cfg):
             f"slide body {cfg['body_chars']}, closing 120, caption {cfg['caption_chars']}")
 
 
+WORDING = """Never use the Slovak imperative "never" (do not trust) on its own: readers take it for the English word.
+  Write "nedôveruj" or reword the sentence."""
+
 FORMAT = """FORMAT
 - Hard limits: {limits}. Aim for 55 characters in cover_title, and stay clearly below the others.
 - caption: no hashtags and no list of sources, they are added automatically.
@@ -220,7 +223,8 @@ FORMAT = """FORMAT
 - photo_searches: 3 short English stock-photo searches for a cover photo, most specific first.
   Describe a visible everyday scene, for example "woman using phone on tram", not an abstract idea.
 - Plain text only: no emoji and no markdown. Headlines in sentence case, specific and true, no clickbait.
-- Write naturally, the way a native speaker would, with correct grammar and diacritics."""
+- Write naturally, the way a native speaker would, with correct grammar and diacritics.
+- """ + WORDING + "\n"
 
 
 def _research(client, cfg, task, rules):
@@ -418,6 +422,7 @@ carousel and return all of its fields.
 
 - Fix grammar, declension, diacritics, words from Czech or another language, and unnatural or clumsy sentences.
   Example: "správy, ktoré lákajú údaje" becomes "správy, ktoré sa snažia vylákať údaje".
+- {WORDING}
 - Do not add, remove or change any fact, name, number, date, credit such as "podľa Googlu", or degree of
   certainty such as "môže", "zrejme" or "údajne". Never make a statement stronger or weaker.
 - Keep the number and order of the slides, the tone and the form of address. Leave good sentences as they are.
@@ -452,6 +457,7 @@ and leave everything else word for word as it is.
   on it, in the slides, closing, caption and claims list as well. Never replace it with another source.
 - claims must match the repaired text. Every source_url must be one of the remaining sources.
 - Correct, natural {cfg['language']} with proper declension. Copied text: say the same facts in your own words.
+- {WORDING}
 
 FAULTS:
 {chr(10).join(problems)}
@@ -503,7 +509,8 @@ them or makes a claim that only they support: {json.dumps(removed, ensure_ascii=
    An article about something else does not count, and it belongs in unsupporting_sources.
 
 {INCIDENTS}
-Breaking one of these three points is a blocking fault."""
+Breaking one of these three points is a blocking fault.
+{FOREIGN} Breaking this is a blocking fault too."""
     else:
         steps = f"""1. First OPEN every one of these cited pages with web_fetch, before anything else:
 {chr(10).join(s['url'] + '  (' + s['publisher'] + ')' for s in post['sources'])}
@@ -583,6 +590,7 @@ Fix only those faults, everywhere they occur, and leave everything else word for
 - Never add a new fact, name, number, date, source or piece of advice, and never make a claim stronger.
 - Keep the limits: {_limits(cfg)}.
 - Correct, natural {cfg['language']} with proper grammar, declension and diacritics, no Czech words. Plain text only.
+- {WORDING}
 
 MUST FIX:
 {chr(10).join(blocking)}
@@ -715,6 +723,9 @@ INCIDENTS = NEUTRAL + """ For such a story:
   own low-risk advice, for example to watch out for suspicious messages and not to click on links in them."""
 
 
+FOREIGN = """If a number or fact comes only from articles from outside Slovakia, never present it as applying to Slovakia.
+  Say which country or company it is about."""
+
 STORY_RULES = """- It must have happened between {since} and {today}.
 - Choose what people will notice in daily life: a new feature, a launch, a price or rule change, an outage
   or a scam warning.
@@ -824,6 +835,7 @@ STORY: {topic}""", f"""THE STORY
 {STORY_RULES.format(since=since, today=today)}
 - Say when it happened. If something is only announced or rolling out, say exactly that.
 - Mention availability in Slovakia only if an article states it.
+- {FOREIGN}
 - Word what a company says about its own product as its claim, for example "podľa Googlu".
 - cover_title says what happened. The slides say what is new, who it affects and what it means for the
   reader, in that order. closing is one short takeaway.

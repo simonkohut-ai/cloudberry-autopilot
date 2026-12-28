@@ -1,4 +1,4 @@
-"""python bot.py create | feeds | publish | refresh-token"""
+"""python bot.py create | feeds | publish | check-instagram"""
 import json
 import os
 import sys
@@ -151,8 +151,12 @@ def feeds():
         print(f"  {a['publisher']}: {a['title']}\n    {result}")
 
 
-def publish():
+def instagram():
     from instagram import Instagram
+    return Instagram(os.environ.get("IG_ACCESS_TOKEN", ""), os.environ.get("IG_USER_ID", ""), CFG["instagram_api_version"])
+
+
+def publish():
     if CFG["paused"] or not FILE.exists():
         return print("Nothing to publish")
     post = json.loads(FILE.read_text(encoding="utf-8"))
@@ -163,21 +167,29 @@ def publish():
     base = f"{os.environ['IMAGE_BASE_URL'].rstrip('/')}/posts/{TODAY}"
     urls = [f"{base}/{n}.jpg" for n in range(1, post["images"] + 1)]
     alts = [post["alt_text"], *(f"{s['title']}. {s['body']}" for s in post["slides"]), f"{post['closing']} {CFG['call_to_action']}"]
-    ig = Instagram(os.environ["IG_ACCESS_TOKEN"], CFG["instagram_api_version"])
+    ig = instagram()
+    ig.check(CFG["instagram_username"])         # never post to another account
     post["instagram_id"] = ig.publish(urls, post["full_caption"], alts)
     save(post)
     print("Published", post["instagram_id"])
 
 
-def refresh_token():
-    from instagram import refresh
-    sys.stdout.write(refresh(os.environ["IG_ACCESS_TOKEN"]))
+def check_instagram():
+    """Read-only: show which account the token reaches and how many posts are left. Publishes nothing."""
+    import requests
+    try:
+        ig = instagram()
+        print("Connected to", ig.check(CFG["instagram_username"]))
+        left, total = ig.remaining()
+        print(f"{left} of {total} posts left in the last 24 hours")
+    except (RuntimeError, requests.RequestException) as e:
+        sys.exit(f"Instagram check failed: {e}")
 
 
 if __name__ == "__main__":
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")        # Slovak letters on Windows
-    actions = {"create": create, "feeds": feeds, "publish": publish, "refresh-token": refresh_token}
+    actions = {"create": create, "feeds": feeds, "publish": publish, "check-instagram": check_instagram}
     if len(sys.argv) != 2 or sys.argv[1] not in actions:
         sys.exit(__doc__)
     actions[sys.argv[1]]()

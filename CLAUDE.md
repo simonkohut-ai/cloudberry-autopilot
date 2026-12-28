@@ -9,6 +9,7 @@ Planning happens in a separate Claude chat. You execute one task at a time and r
 - Install: `python -m venv .venv`, activate it, `pip install -r requirements.txt`
 - Test: `python tests/test_flow.py` (offline, simulated Instagram and AI). Must pass before every commit.
 - News candidates: `python bot.py feeds` (free, no AI)
+- Instagram connection: `python bot.py check-instagram` or the workflow "Check Instagram" (read-only)
 - Local preview: `python bot.py create` (needs ANTHROPIC_API_KEY, costs a few cents)
 
 ## Rules
@@ -16,6 +17,9 @@ Planning happens in a separate Claude chat. You execute one task at a time and r
 - Never set `paused: false`, run the workflow with publish on, or run `bot.py publish` against the real
   Instagram unless the user asks for exactly that in this session.
 - Use only the official Instagram API. No password logins, scraping or browser automation.
+- Instagram API with Unified Login: `graph.facebook.com`, account ID from the repository variable `IG_USER_ID` (`/me` is
+  a system user there), and only the account `instagram_username`. Never print the token, also not from Meta's errors.
+- `is_ai_generated` goes on the carousel container only, never on its children.
 - Every draft, also after a repair or correction, must pass the format check and a full fact-check. Only
   an empty `blocking` list approves it. Repairs and corrections get no web access and add nothing new.
 - News: `news.py` reads the feeds in `config.yaml` for free, last 3 days, or 7 if there are too few articles or no
@@ -29,6 +33,7 @@ Planning happens in a separate Claude chat. You execute one task at a time and r
   one in a live run, never write it to `posts/`. `publish` accepts only posts that `create` marked `approved`.
 - News may report an incident, outage, leak or price change at a named company neutrally: only what is confirmed and
   by whom, no blame, no speculation, no advice to stop using the company (`INCIDENTS` in `writer.py`).
+- A fact that only foreign articles report is never presented as applying to Slovakia (`FOREIGN` in `writer.py`).
 - News sources: one article from a feed marked `official`, or two different media sites, with readable text and
   claims that rely on them. Code sets the sources, not the model.
 - Downloads: respect robots.txt, also its blocks for Claude, and crawl delays. Honest user agent, no paywall or
@@ -52,6 +57,7 @@ Planning happens in a separate Claude chat. You execute one task at a time and r
 - Cover photos come only from the Pixabay API, with the photographer credited in the caption. If none
   fits, the plain brand cover is used. On photos the logo is the transparent white version.
 - Keep it small: no database, server, framework or new dependency without asking.
+- On slides, numbers stay with their units and one-letter words with the next word (`units` in `design.py`).
 - Settings go in `config.yaml`. Brand: do not alter files in `brand/`, the fonts or the colors.
 - Check current official docs before changing any Instagram or Claude API call.
 

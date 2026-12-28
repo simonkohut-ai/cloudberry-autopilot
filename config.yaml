@@ -38,7 +38,6 @@ modes:
       - {name: TECHBOX, site: techbox.sk, type: media, url: "https://www.techbox.sk/feed"}
       - {name: Lupa.cz, site: lupa.cz, type: media, url: "https://www.lupa.cz/rss/clanky/"}
       - {name: SvetAndroida.cz, site: svetandroida.cz, type: media, url: "https://www.svetandroida.cz/feed/"}
-      - {name: SMARTmania.cz, site: smartmania.cz, type: media, url: "https://smartmania.cz/feed/"}
       - {name: mobilenet.cz, site: mobilenet.cz, type: media, url: "https://mobilenet.cz/rss"}
       - {name: MacRumors, site: macrumors.com, type: media, url: "https://feeds.macrumors.com/MacRumors-All"}
   tips:
@@ -89,4 +88,5 @@ prices:
   claude-sonnet-5-6: {input: 2.00, output: 10.00}
   claude-haiku-5-5: {input: 0.10, output: 0.50, long_above: 100000, long: {input: 0.50, output: 2.50}}
 
-instagram_api_version: "v24.0"
+instagram_username: cloudberry.digital     # the only account the bot may post to
+instagram_api_version: "v27.0"             # latest on 2026-12-28, see Meta's Graph API changelog

@@ -1,23 +1,50 @@
-"""Publish a carousel through the official Instagram API (Instagram Login)."""
+"""Publish a carousel through the official Instagram API with Unified Login.
+
+Docs: https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-unified-login
+"""
 import os
 import time
 
 import requests
 
-HOST = os.environ.get("IG_HOST", "https://graph.instagram.com")
+HOST = os.environ.get("IG_HOST", "https://graph.facebook.com")
 
 
 class Instagram:
-    def __init__(self, token, version):
-        self.base, self.headers = f"{HOST}/{version}", {"Authorization": f"Bearer {token}"}
-        self.user = self._call("GET", "me", {"fields": "user_id,username"})["user_id"]
+    def __init__(self, token, user, version):
+        self.token, self.user = token.strip(), user.strip()
+        if not self.token or not self.token.isprintable() or " " in self.token:
+            raise RuntimeError("IG_ACCESS_TOKEN is missing or contains spaces or line breaks")
+        if self.user and not self.user.isdigit():
+            raise RuntimeError("IG_USER_ID must be the numeric Instagram account ID")
+        self.base, self.headers = f"{HOST}/{version}", {"Authorization": f"Bearer {self.token}"}
 
     def _call(self, method, path, params):
         kw = {"params": params} if method == "GET" else {"data": params}
         r = requests.request(method, f"{self.base}/{path}", headers=self.headers, timeout=60, **kw)
         if not r.ok:
-            raise RuntimeError(f"Instagram said no to {method} {path} ({r.status_code}): {r.text[:600]}")
+            raise RuntimeError(f"Instagram said no to {method} {path} ({r.status_code}): "
+                               + r.text.replace(self.token, "***")[:600])       # Meta can quote a bad token
         return r.json()
+
+    def check(self, username):
+        """Read-only. Make sure this is the right account and return its name."""
+        if not self.user:
+            # With this kind of token, /me is a system user, so Meta lists the accounts it may use separately.
+            shared = self._call("GET", "me/assigned_instagram_accounts", {"fields": "id,username"})["data"]
+            own = next((a["id"] for a in shared if a.get("username") == username), None)
+            raise RuntimeError(f"IG_USER_ID is not set. The ID of {username} is {own}" if own else
+                               f"IG_USER_ID is not set, and the token gives no access to {username}")
+        name = self._call("GET", self.user, {"fields": "username"}).get("username")
+        if name != username:
+            raise RuntimeError(f"IG_USER_ID belongs to {name}, not to {username}")
+        return name
+
+    def remaining(self):
+        """Read-only. Return (posts left, posts allowed) for the last 24 hours."""
+        limit = self._call("GET", f"{self.user}/content_publishing_limit", {"fields": "config,quota_usage"})["data"][0]
+        total = limit["config"]["quota_total"]
+        return total - limit["quota_usage"], total
 
     def _wait(self, container):
         for _ in range(30):
@@ -47,7 +74,8 @@ class Instagram:
         for c in children:
             self._wait(c)
         carousel = self._call("POST", f"{self.user}/media", {
-            "media_type": "CAROUSEL", "children": ",".join(children), "caption": caption})["id"]
+            "media_type": "CAROUSEL", "children": ",".join(children), "caption": caption,
+            "is_ai_generated": "true"})["id"]                   # only here: Meta refuses it on the children
         self._wait(carousel)
         try:
             return self._call("POST", f"{self.user}/media_publish", {"creation_id": carousel})["id"]
@@ -57,11 +85,3 @@ class Instagram:
             if found:
                 return found
             raise
-
-
-def refresh(token):
-    r = requests.get(f"{HOST}/refresh_access_token", timeout=60,
-                     params={"grant_type": "ig_refresh_token", "access_token": token})
-    if not r.ok:                                # never print the URL: it holds the token
-        raise SystemExit(f"Token refresh failed ({r.status_code}): {r.text[:300]}")
-    return r.json()["access_token"]
