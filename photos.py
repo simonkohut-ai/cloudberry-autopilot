@@ -8,7 +8,7 @@ import anthropic
 import requests
 from PIL import Image, ImageOps
 
-from writer import SkipPost, check_cost, count
+from writer import SkipPost, check_estimate, count
 
 API = "https://pixabay.com/api/"
 AGENT = {"User-Agent": "cloudberry-autopilot"}
@@ -25,7 +25,8 @@ def _image(jpeg):
 
 def _look(cfg, content, schema):
     """Ask the checker model about pictures."""
-    check_cost(cfg)
+    check_estimate(cfg, cfg["checker_model"], sum(len(c.get("text", "")) for c in content), 4000,
+                   sum(c["type"] == "image" for c in content))
     r = anthropic.Anthropic().messages.create(
         model=cfg["checker_model"], max_tokens=4000, messages=[{"role": "user", "content": content}],
         output_config={"format": {"type": "json_schema", "schema": schema}})

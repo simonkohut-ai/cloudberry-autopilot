@@ -7,23 +7,26 @@ can be off. If nothing passes the checks, it posts nothing that day.
 **Two modes**, set with `mode` in `config.yaml`. Each has its own audience, tone, call to action and
 trusted websites there.
 - `news`: something from the last 3 days that ordinary people will notice, or from the last 7 if there is
-  nothing. It never repeats a story from `posts/`.
+  too little. The bot reads the `feeds` in `config.yaml` for free. The AI picks a story from the titles, writes from
+  the downloaded articles and checks every claim against them. It never repeats a story from `posts/`.
 - `tips`: the next practical tip from `topics.yaml`, each used once, from top to bottom. One that fails in a
   live run goes behind the unused ones. When all are used, the bot warns and posts nothing, so add new
   ones at the end in time.
 
-**Sources.** The writer must open every page it cites, and the checker opens them again and compares each
-claim. A post needs one source from the mode's `official_domains`, or two different websites. The line
-with the sources in the caption is added automatically.
+**Sources.** In `news`, a post needs one article from a feed marked `official`, or articles from two different
+media sites. The bot respects robots.txt, including blocks for AI, and skips anything it cannot read, such as
+paywalled articles. `python bot.py feeds` lists the current candidates without any cost. In `tips`, the
+writer opens every page it cites and the checker opens them again; a post needs one of the `official_domains`, or two
+different websites. The line with the sources in the caption is added automatically.
 
 **Corrections.** If the fact-check finds a real fault, the bot corrects the draft and checks all of it
 again, at most twice. After that it drops the story or topic and tries one more. Small style remarks are only
-logged. Failed drafts and the reasons are kept for 7 days as `rejected-drafts` on the run's page in the
-Actions tab. The log lists every web search and every opened page.
+logged. All drafts and the reasons are kept for 7 days as `rejected-drafts` on the run's page in the
+Actions tab. The log lists every article or page that was read.
 
-**Cost.** A run stops without a post at `max_searches_per_run` searches or `max_cost_per_run_usd`. The cost is
-only known after each AI call, so a run can end slightly above the limit. It is worked out from `prices` in
-`config.yaml`, so update them if Anthropic changes its prices.
+**Cost.** Each mode has its own `max_cost_per_run_usd`. In `news`, a call to the AI does not start if it could pass
+the limit. In `tips`, the cost is only known after each call, so a run can end slightly above it; `max_searches_per_run`
+also applies. Costs are worked out from `prices` in `config.yaml`, so update them if Anthropic changes its prices.
 
 ## Setup
 

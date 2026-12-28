@@ -16,20 +16,26 @@ modes:
     slides: [3, 4]       # fewest and most slides between the cover and the last one
     body_chars: 180      # longest text on a slide
     caption_chars: 500   # longest caption, without sources, disclosure and hashtags
-    # One source from these websites or their subdomains is enough. Otherwise a post needs two websites.
-    official_domains:
-      - blog.google
-      - openai.com
-      - anthropic.com
-      - about.fb.com
-      - about.instagram.com
-      - blog.whatsapp.com
-      - apple.com
-      - blogs.microsoft.com
-      - europa.eu
-      - sk-cert.sk
-      - nbu.gov.sk
-      - minv.sk
+    max_cost_per_run_usd: 0.25   # no AI call starts if it could pass this
+    min_articles: 15     # with fewer articles in 3 days, 7 days are used
+    max_articles: 200    # titles shown to the AI, newest first
+    # A post needs one official article, or articles from two different media sites. Test with: python bot.py feeds
+    # Left out because their robots.txt blocks Claude or AI use: BBC, The Verge, Ars Technica, TechCrunch.
+    feeds:
+      - {name: Google, site: blog.google, type: official, url: "https://blog.google/rss/"}
+      - {name: Meta, site: about.fb.com, type: official, url: "https://about.fb.com/news/feed/"}
+      - {name: OpenAI, site: openai.com, type: official, url: "https://openai.com/news/rss.xml"}
+      - {name: Apple, site: apple.com, type: official, url: "https://www.apple.com/newsroom/rss-feed.rss"}
+      - {name: Windows, site: blogs.windows.com, type: official, url: "https://blogs.windows.com/feed/"}
+      - {name: Microsoft, site: blogs.microsoft.com, type: official, url: "https://blogs.microsoft.com/feed/"}
+      - {name: Engadget, site: engadget.com, type: media, url: "https://www.engadget.com/rss.xml"}
+      - {name: Živé.sk, site: zive.aktuality.sk, type: media, url: "https://zive.aktuality.sk/rss/najnovsie/"}
+      - {name: TOUCHIT, site: touchit.sk, type: media, url: "https://touchit.sk/feed/"}
+      - {name: DSL.sk, site: dsl.sk, type: media, url: "https://www.dsl.sk/export/rss_articles.php", body: article_body}
+      - {name: MojAndroid, site: mojandroid.sk, type: media, url: "https://www.mojandroid.sk/feed/"}
+      - {name: FonTech, site: fontech.startitup.sk, type: media, url: "https://fontech.startitup.sk/feed/"}
+      - {name: TECHBOX, site: techbox.sk, type: media, url: "https://www.techbox.sk/feed"}
+      - {name: Vosveteit.sk, site: vosveteit.zoznam.sk, type: media, url: "https://vosveteit.zoznam.sk/feed/"}
   tips:
     audience: "owners of small Slovak businesses: tradespeople, car repair shops, restaurants, guesthouses. Busy, not technical"
     tone: >-
@@ -40,6 +46,12 @@ modes:
     slides: [3, 6]
     body_chars: 230
     caption_chars: 1300
+    # Limits. If one is reached before a post is approved, nothing is posted.
+    research_searches: 4 # searches when writing the post
+    check_searches: 2    # searches for each fact-check
+    max_searches_per_run: 16
+    max_cost_per_run_usd: 1.00
+    # One source from these websites or their subdomains is enough. Otherwise a post needs two websites.
     official_domains:
       - support.google.com
       - business.google.com
@@ -63,13 +75,7 @@ logo_opacity: 0.92       # logo on photos: 1 = solid white, lower = more see-thr
 disclosure: "Vytvorené s pomocou AI. Zdroje sú uvedené vyššie."
 
 writer_model: "claude-sonnet-5-6"   # writing, repairs and corrections
-checker_model: "claude-haiku-5-5"   # fact-check, photo choice and alt text
-
-# Limits. If one is reached before a post is approved, nothing is posted.
-research_searches: 4     # searches when writing the post
-check_searches: 2        # searches for each fact-check
-max_searches_per_run: 16
-max_cost_per_run_usd: 1.00
+checker_model: "claude-haiku-5-5"   # choice of news, fact-check, photo choice and alt text
 
 # US dollars per million tokens, and per single web search. Used for the cost limit.
 # Checked 2026-12-28 at platform.claude.com/docs/en/about-claude/pricing

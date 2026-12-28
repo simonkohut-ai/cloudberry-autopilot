@@ -1,4 +1,4 @@
-"""python bot.py create | publish | refresh-token"""
+"""python bot.py create | feeds | publish | refresh-token"""
 import json
 import os
 import sys
@@ -92,6 +92,32 @@ def create():
     print(f"Created: {post['topic']}\n\n{post['full_caption']}")
 
 
+def feeds():
+    """Show the news candidates and test the newest five. Free: no Claude API calls."""
+    import news
+    cfg = config("news")
+    old = [json.loads(p.read_text(encoding="utf-8")) for p in ROOT.glob("posts/*/post.json")]
+    used = {news.key(s["url"]) for p in old for s in p.get("sources", [])}
+    everything, broken = news.read_feeds(cfg)
+    for days in cfg["news_days"]:
+        articles = news.recent(everything, days, used)
+        if len(articles) >= cfg["min_articles"]:
+            break
+    for a in articles:
+        kind = "official" if a["official"] else "media"
+        print(f"{a['date'].astimezone(ZoneInfo('Europe/Bratislava')):%Y-%m-%d %H:%M}  {a['publisher']} ({kind})  {a['title']}")
+    print(f"\n{len(articles)} articles from the last {days} days, {len(cfg['feeds']) - len(broken)} of {len(cfg['feeds'])} feeds work")
+    for name, problem in broken.items():
+        print(f"  {name}: {problem}")
+    print("\nText of the newest five:")
+    for a in articles[:5]:
+        try:
+            result = f"readable, {len(news.read_article(a).split())} words"
+        except news.Unreadable as e:
+            result = f"NOT readable: {e}"
+        print(f"  {a['publisher']}: {a['title']}\n    {result}")
+
+
 def publish():
     from instagram import Instagram
     if CFG["paused"] or not FILE.exists():
@@ -114,7 +140,9 @@ def refresh_token():
 
 
 if __name__ == "__main__":
-    actions = {"create": create, "publish": publish, "refresh-token": refresh_token}
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")        # Slovak letters on Windows
+    actions = {"create": create, "feeds": feeds, "publish": publish, "refresh-token": refresh_token}
     if len(sys.argv) != 2 or sys.argv[1] not in actions:
         sys.exit(__doc__)
     actions[sys.argv[1]]()
