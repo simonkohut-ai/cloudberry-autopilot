@@ -1,0 +1,63 @@
+# CloudBerry Instagram autopilot
+
+Once a day this bot searches the web, picks a story in your niche, writes a carousel, fact-checks it
+in a separate pass, draws the slides and publishes them through Instagram's official API. It runs on
+GitHub Actions, so your computer can be off. If no story passes the checks, it posts nothing that day.
+
+## Setup
+
+**1. Instagram.** In the Instagram app, switch the account to a professional one (Creator or Business).
+
+**2. Instagram token.** At developers.facebook.com, create an app and add the Instagram product with
+*API setup with Instagram login*. Add your account to the app, give it `instagram_business_basic` and
+`instagram_business_content_publish`, and generate an access token in the dashboard. App Review isn't
+needed for an account you own.
+
+**3. Claude API key.** Create one at platform.claude.com and add some credit. Set a monthly spend limit.
+This is billed separately from a Claude subscription.
+
+**4. GitHub repository.** Create a **public** repository and upload everything here, including the
+`.github` folder. It must be public because Instagram downloads the images from it. Your keys stay
+hidden in the next step; never put them in a file.
+
+**5. GitHub token.** In GitHub: Settings > Developer settings > Fine-grained tokens. Limit it to this
+repository, with *Secrets: read and write*. It lets the weekly job save the renewed Instagram token.
+When this token expires, renewals stop, so note the date.
+
+**6. Secrets.** In the repository: Settings > Secrets and variables > Actions. Add:
+
+| Name | Value |
+|---|---|
+| `ANTHROPIC_API_KEY` | from step 3 |
+| `IG_ACCESS_TOKEN` | from step 2 |
+| `GH_PAT` | from step 5 |
+
+**7. Your settings.** `config.yaml` is already filled in for CloudBerry. Check the topic, the
+audience and the call to action. Use `brand/profile-picture.png` as the profile photo.
+
+## First run
+
+The bot ships paused: previews work, but nothing is posted.
+
+1. Actions > Daily post > Run workflow, with the box **off**. Download `preview` and look at it.
+2. Happy with it? Set `paused: false` in `config.yaml`. The daily schedule is live from that moment.
+   Run it again with the box **on**. This really posts.
+3. Actions > Refresh Instagram token > Run workflow. Instagram only renews tokens at least 24 hours
+   old, so do this a day after step 2 of the setup.
+
+After that it posts daily at about 17:17 Bratislava time. Change that in
+`.github/workflows/daily-post.yml`. GitHub can start late, or occasionally drop a run, when it is busy.
+
+## Stopping it
+
+Set `paused: true` in `config.yaml`, or disable the workflow in the Actions tab.
+
+## Files
+
+| File | Job |
+|---|---|
+| `config.yaml` | your settings |
+| `writer.py` | research, writing, fact-check |
+| `design.py`, `brand/`, `fonts/` | CloudBerry slides |
+| `instagram.py` | publishing |
+| `bot.py` | ties it together |

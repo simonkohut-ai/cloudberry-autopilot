@@ -1,0 +1,66 @@
+name: Daily post
+
+on:
+  schedule:
+    - cron: "17 17 * * *"          # 17:17 every day
+      timezone: "Europe/Bratislava"
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "Really post to Instagram (off = preview only)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency: daily-post
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      LIVE: ${{ github.event_name == 'schedule' || inputs.publish }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt
+
+      - name: Research, write, check and draw
+        run: python bot.py create
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+
+      - name: Keep a preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: preview
+          path: posts/*/
+          retention-days: 7
+
+      - name: Put the images online
+        if: env.LIVE == 'true'
+        run: |
+          git config user.name "autopilot"
+          git config user.email "autopilot@users.noreply.github.com"
+          git add posts
+          git diff --cached --quiet || git commit -m "Create daily post"
+          git push
+          echo "IMAGE_BASE_URL=https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+
+      - name: Publish to Instagram
+        if: env.LIVE == 'true'
+        run: python bot.py publish
+        env:
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+
+      - name: Remember what was posted
+        if: env.LIVE == 'true'
+        run: |
+          git add posts
+          git diff --cached --quiet || git commit -m "Record published post"
+          git push

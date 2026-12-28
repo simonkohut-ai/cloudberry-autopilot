@@ -1,0 +1,5 @@
+anthropic>=2.25,<3
+Pillow>=11
+PyYAML>=6
+requests>=2.32
+tzdata; sys_platform == "win32"

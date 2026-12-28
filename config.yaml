@@ -1,0 +1,24 @@
+# Everything you normally change lives here.
+
+paused: true             # true = previews only, nothing is posted
+
+niche: "websites, online presence, AI and simple digital tools that help a small business win customers or save time"
+audience: "owners of small Slovak businesses: tradespeople, car repair shops, restaurants, guesthouses. Busy, not technical"
+language: "Slovak"
+tone: >-
+  CloudBerry is a small digital agency. Speak like a helpful local expert, not a tech manual.
+  Plain words, short sentences, concrete results. Warm but confident. Address the reader formally
+  (vykanie). Always write the company name as CloudBerry.
+avoid: >-
+  politics, legal, tax, medical or financial advice, tragedies, rumours, attacks on named businesses,
+  and any claim about CloudBerry's own clients, results, prices or offers
+
+max_age_days: 14         # ignore news older than this
+hashtags: 5              # at most this many
+call_to_action: "Potrebujete nový web alebo poradiť? Napíšte nám."
+disclosure: "Vytvorené s pomocou AI. Zdroje sú uvedené vyššie."
+
+model: "claude-haiku-5-5"   # cheapest; "claude-sonnet-5-6" writes better but costs more
+research_searches: 5     # search limit when writing the post
+check_searches: 4        # search limit when fact-checking it
+instagram_api_version: "v24.0"
