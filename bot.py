@@ -20,6 +20,7 @@ def save(post):
 
 
 def create():
+    import photos
     from design import render
     from writer import SkipPost, full_caption, write_post
     if CFG["paused"] and os.environ.get("LIVE") == "true":     # previews still work
@@ -27,13 +28,15 @@ def create():
     if FILE.exists():
         return print("Today's post already exists")
     old = sorted(ROOT.glob("posts/*/post.json"))[-30:]
-    topics = [json.loads(p.read_text(encoding="utf-8"))["topic"] for p in old]
+    old = [json.loads(p.read_text(encoding="utf-8")) for p in old]
+    topics = [p["topic"] for p in old]
     try:
         post = write_post(CFG, TODAY, topics)
     except SkipPost as e:
         return print(f"::warning::No post today: {e}")
+    photo, post["photo"] = photos.find(CFG, post, {p["photo"]["id"] for p in old if p.get("photo")})
     post["full_caption"] = full_caption(CFG, post)
-    post["images"] = render(CFG, post, FOLDER)
+    post["images"] = render(CFG, post, FOLDER, photo)
     post["instagram_id"] = None
     save(post)
     print(f"Created: {post['topic']}\n\n{post['full_caption']}")

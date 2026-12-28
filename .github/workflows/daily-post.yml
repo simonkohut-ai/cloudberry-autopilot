@@ -34,6 +34,7 @@ jobs:
         run: python bot.py create
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
 
       - name: Keep a preview
         uses: actions/upload-artifact@v4

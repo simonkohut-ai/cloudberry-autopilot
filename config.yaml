@@ -15,6 +15,8 @@ avoid: >-
 
 max_age_days: 14         # ignore news older than this
 hashtags: 5              # at most this many
+cover_photo: true        # false = plain CloudBerry covers
+logo_opacity: 0.92       # logo on photos: 1 = solid white, lower = more see-through
 call_to_action: "Potrebujete nový web alebo poradiť? Napíšte nám."
 disclosure: "Vytvorené s pomocou AI. Zdroje sú uvedené vyššie."
 

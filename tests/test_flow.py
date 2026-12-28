@@ -48,8 +48,13 @@ threading.Thread(target=server.serve_forever, daemon=True).start()
 os.environ.update(IG_HOST=f"http://127.0.0.1:{server.server_port}", IG_ACCESS_TOKEN="test",
                   IMAGE_BASE_URL="https://example.com/repo/sha", NO_PROXY="127.0.0.1", LIVE="false")
 
+import io
+
+from PIL import Image
+
 import bot
 import instagram
+import photos
 import writer
 
 instagram.time.sleep = lambda s: None
@@ -57,7 +62,7 @@ good = dict(
     found_good_story=True, topic="TEST", cover_title="Čo si zákazník všimne na webe ako prvé",
     cover_subtitle="Ukážka", slides=[dict(title=f"Bod {i}", body="Krátky text.") for i in (1, 2, 3)],
     closing="Vyskúšajte to dnes.", caption="Ukážka. Zdroje: A, B.", hashtags=["#web", "malé firmy"],
-    alt_text="Ukážka", sources=[dict(publisher="A", url="https://www.a.com/x/"),
+    alt_text="Ukážka", photo_searches=["cafe owner"], sources=[dict(publisher="A", url="https://www.a.com/x/"),
                                 dict(publisher="B", url="https://b.com/y")])
 invented = dict(good, sources=[good["sources"][0], dict(publisher="Z", url="https://fake.com/1")])
 found = N(type="web_search_tool_result", content=[N(url="https://a.com/x"), N(url="https://b.com/y")])
@@ -69,8 +74,16 @@ def turn(*content, stop="end_turn"):
 
 
 replies = [turn(found, stop="pause_turn"), turn(invented), turn(found, good),
-           turn({"approved": True, "problems": []})]
+           turn({"approved": True, "problems": []}), turn({"choice": 2})]
 writer.anthropic.Anthropic = lambda: N(messages=N(create=lambda **k: replies.pop(0)))
+
+jpeg = io.BytesIO()
+Image.new("RGB", (400, 500), "#88aa77").save(jpeg, "JPEG")
+hits = [dict(id=i, user=f"Autor {i}", pageURL="https://pixabay.com/photos/x", webformatURL="https://pixabay.com/get/m.jpg",
+             largeImageURL="https://pixabay.com/get/o.jpg") for i in (1, 2)]
+photos.requests = N(get=lambda url, **k: N(raise_for_status=lambda: None, content=jpeg.getvalue(),
+                                           json=lambda: {"hits": hits}))
+os.environ["PIXABAY_API_KEY"] = "test"
 
 with tempfile.TemporaryDirectory() as tmp:
     bot.ROOT = Path(tmp)
@@ -83,6 +96,8 @@ with tempfile.TemporaryDirectory() as tmp:
     os.environ["LIVE"] = "false"
     bot.create()
     assert not replies, "the invented source should have forced a second draft"
+    draft = json.loads(bot.FILE.read_text(encoding="utf-8"))
+    assert draft["photo"]["id"] == 2 and "Foto: Autor 2 / Pixabay" in draft["full_caption"]
     bot.publish()
     assert not posts, "a paused bot must never publish"
 

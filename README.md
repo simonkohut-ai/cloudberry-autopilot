@@ -29,6 +29,7 @@ When this token expires, renewals stop, so note the date.
 | Name | Value |
 |---|---|
 | `ANTHROPIC_API_KEY` | from step 3 |
+| `PIXABAY_API_KEY` | free key from pixabay.com/api/docs (log in first), for cover photos |
 | `IG_ACCESS_TOKEN` | from step 2 |
 | `GH_PAT` | from step 5 |
 
@@ -58,6 +59,7 @@ Set `paused: true` in `config.yaml`, or disable the workflow in the Actions tab.
 |---|---|
 | `config.yaml` | your settings |
 | `writer.py` | research, writing, fact-check |
+| `photos.py` | finds a cover photo; Claude picks it |
 | `design.py`, `brand/`, `fonts/` | CloudBerry slides |
 | `instagram.py` | publishing |
 | `bot.py` | ties it together |

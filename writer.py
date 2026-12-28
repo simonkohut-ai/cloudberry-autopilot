@@ -27,6 +27,7 @@ POST_SCHEMA = _obj(
     caption=STR,
     hashtags=STRS,
     alt_text=STR,
+    photo_searches=STRS,
     sources={"type": "array", "items": _obj(publisher=STR, url=STR)},
 )
 CHECK_SCHEMA = _obj(approved={"type": "boolean"}, problems=STRS)
@@ -106,6 +107,8 @@ If nothing qualifies, set found_good_story to false and leave the other fields e
 - closing: at most 120 characters, one thing the reader can do today. No sales pitch.
 - caption: at most 1300 characters. Name the publishers it relies on. No hashtags in it.
 - hashtags: at most {cfg['hashtags']}, relevant ones. alt_text: describe the cover in one sentence.
+- photo_searches: 3 short English stock-photo searches for a cover photo, most specific first.
+  Describe a visible scene, for example "mechanic using phone in garage", not an abstract idea.
 - sources: exact URLs from your search results.
 - Plain text only: no emoji and no markdown. Headlines in sentence case.
 - Write naturally, the way a native speaker would, with correct grammar and diacritics."""
@@ -139,4 +142,7 @@ POST:
 def full_caption(cfg, post):
     tags = ["#" + "".join(c for c in t if c.isalnum() or c == "_") for t in post["hashtags"]]
     tags = [t for t in tags if len(t) > 1][:cfg["hashtags"]]
-    return "\n\n".join(p for p in (post["caption"].strip(), cfg["disclosure"], " ".join(tags)) if p)[:2200]
+    photo = post.get("photo")
+    credit = f"Foto: {photo['photographer']} / Pixabay" if photo else ""
+    parts = (post["caption"].strip(), cfg["disclosure"], credit, " ".join(tags))
+    return "\n\n".join(p for p in parts if p)[:2200]

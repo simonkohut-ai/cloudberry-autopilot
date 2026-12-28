@@ -16,6 +16,8 @@ Planning happens in a separate Claude chat. You execute one task at a time and r
 - Use only the official Instagram API. No password logins, scraping or browser automation.
 - Do not weaken the source check, fact-check, duplicate check or AI disclosure to make something pass.
 - Do not commit local previews in `posts/<date>/`; the workflow would treat them as that day's post.
+- Cover photos come only from the Pixabay API, with the photographer credited in the caption. If none
+  fits, the plain brand cover is used. On photos the logo is the transparent white version.
 - Keep it small: no database, server, framework or new dependency without asking.
 - Settings go in `config.yaml`. Brand: do not alter files in `brand/`, the fonts or the colors.
 - Check current official docs before changing any Instagram or Claude API call.

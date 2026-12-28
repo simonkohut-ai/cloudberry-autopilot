@@ -2,7 +2,7 @@
 from datetime import date
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 ROOT = Path(__file__).parent
 W, H, M = 1080, 1350, 96
@@ -69,28 +69,57 @@ def body(text, biggest, smallest, height):
     return Block(text, "Inter", 400, biggest, smallest, height, 0, 1.45)
 
 
-def frame(theme, index, total, cover=False):
-    title, _, on, off = THEMES[theme]
-    img = Image.open(ROOT / "brand" / f"{theme}{'-cover' if cover else ''}.png").convert("RGB")
-    d = ImageDraw.Draw(img)
-    Type("SpaceGrotesk", 50, 600, -0.03, 1).draw(d, M + 84, 143, "cloudberry", title)
+def dots(img, theme, index, total):
+    _, _, on, off = THEMES[theme]
     for i in range(total):
         dot = Image.open(ROOT / "brand" / f"dot-{on if i == index else off}.png").convert("RGBA")
         img.paste(dot, (M + i * 38, H - M - 22), dot)
+
+
+def frame(theme, index, total, cover=False):
+    img = Image.open(ROOT / "brand" / f"{theme}{'-cover' if cover else ''}.png").convert("RGB")
+    d = ImageDraw.Draw(img)
+    Type("SpaceGrotesk", 50, 600, -0.03, 1).draw(d, M + 84, 143, "cloudberry", THEMES[theme][0])
+    dots(img, theme, index, total)
     return img, d
 
 
-def render(cfg, post, folder):
+def smooth(t):
+    t = min(1, max(0, t))
+    return t * t * (3 - 2 * t)
+
+
+def photo_cover(cfg, photo, total, text_top):
+    """Full-bleed photo, navy shade behind the text, transparent white logo on top."""
+    img = ImageOps.fit(photo, (W, H), Image.Resampling.LANCZOS, centering=(0.5, 0.4))
+    shade = Image.new("L", (1, H))
+    for y in range(H):
+        top = 0.62 - 0.32 * smooth((y - 175) / 260)
+        low = smooth((y - text_top + 330) / 300)                # full strength above the text
+        rest = min(1, max(0, (y - text_top) / (H - text_top)))
+        shade.putpixel((0, y), round(255 * max(top, 0.76 * low + 0.16 * rest)))
+    img.paste("#0f172a", (0, 0, W, H), shade.resize((W, H)))
+
+    brand = Image.new("L", (W, H))                              # logo and name as one mask
+    brand.paste(Image.open(ROOT / "brand" / "mark-white-transparent.png").getchannel("A"), (M, 88))
+    Type("SpaceGrotesk", 50, 600, -0.03, 1).draw(ImageDraw.Draw(brand), M + 84, 143, "cloudberry", 255)
+    img.paste("#ffffff", (0, 0, W, H), brand.point(lambda v: v * cfg["logo_opacity"]))
+    dots(img, "light", 0, total)
+    return img, ImageDraw.Draw(img)
+
+
+def render(cfg, post, folder, photo=None):
     total = len(post["slides"]) + 2
     images = []
 
-    # Covers rotate white, navy, amber, so the profile grid has rhythm.
-    theme = list(THEMES)[date.fromisoformat(folder.name).toordinal() % 3]
+    # Without a photo, covers rotate white, navy, amber.
+    theme = "dark" if photo else list(THEMES)[date.fromisoformat(folder.name).toordinal() % 3]
     title_c, sub_c, *_ = THEMES[theme]
-    img, d = frame(theme, 0, total, cover=True)
     title = headline(post["cover_title"], 108, 60, 540)
     sub = body(post["cover_subtitle"], 40, 32, 120)
-    y = title.draw(d, BOTTOM - title.height - 28 - sub.height, title_c)
+    y = BOTTOM - title.height - 28 - sub.height
+    img, d = photo_cover(cfg, photo, total, y) if photo else frame(theme, 0, total, cover=True)
+    y = title.draw(d, y, title_c)
     sub.draw(d, y + 28, sub_c)
     images.append(img)
 
