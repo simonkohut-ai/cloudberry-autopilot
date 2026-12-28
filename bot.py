@@ -13,6 +13,8 @@ CFG = yaml.safe_load((ROOT / "config.yaml").read_text(encoding="utf-8"))
 TODAY = datetime.now(ZoneInfo(os.environ.get("BOT_TIMEZONE", "Europe/Bratislava"))).date().isoformat()
 FOLDER = ROOT / "posts" / TODAY
 FILE = FOLDER / "post.json"
+TOPICS = yaml.safe_load((ROOT / "topics.yaml").read_text(encoding="utf-8"))
+TRIES = 2               # topics per run
 
 
 def save(post):
@@ -27,20 +29,43 @@ def reject(name, details):
         json.dumps(details, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
+def failed_topics():
+    file = ROOT / "posts" / "failed.json"
+    return json.loads(file.read_text(encoding="utf-8")) if file.exists() else []
+
+
+def failed(topic):
+    """In a live run, put a failed topic behind the unused ones. A preview changes nothing."""
+    if os.environ.get("LIVE") == "true":
+        topics = [t for t in failed_topics() if t != topic] + [topic]
+        (ROOT / "posts" / "failed.json").write_text(
+            json.dumps(topics, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def next_topics(used):
+    """Unused topics in the order of topics.yaml, then the ones that failed before, oldest failure first."""
+    behind = failed_topics()
+    free = [t for t in TOPICS if t not in used]
+    return [t for t in free if t not in behind] + [t for t in behind if t in free]
+
+
 def create():
     import photos
     from design import render
-    from writer import TOTAL, SkipPost, full_caption, print_totals, write_post
+    from writer import QUERIES, TOTAL, SkipPost, full_caption, print_totals, write_post
     if CFG["paused"] and os.environ.get("LIVE") == "true":     # previews still work
         return print("Paused in config.yaml")
     if FILE.exists():
         return print("Today's post already exists")
     TOTAL.clear()
-    old = sorted(ROOT.glob("posts/*/post.json"))[-30:]
+    QUERIES.clear()
+    old = sorted(ROOT.glob("posts/*/post.json"))
     old = [json.loads(p.read_text(encoding="utf-8")) for p in old]
-    topics = [p["topic"] for p in old]
+    topics = next_topics({p["topic"] for p in old})
+    if not topics:
+        return print("::warning::No post today: every topic in topics.yaml has been used. Add new ones.")
     try:
-        post = write_post(CFG, TODAY, topics, reject)
+        post = write_post(CFG, TODAY, topics[:TRIES], reject, failed)
         photo, post["photo"] = photos.find(CFG, post, {p["photo"]["id"] for p in old if p.get("photo")})
         post["alt_text"] = photos.alt_text(CFG, post, photo)
     except SkipPost as e:

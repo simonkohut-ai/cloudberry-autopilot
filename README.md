@@ -1,12 +1,19 @@
 # CloudBerry Instagram autopilot
 
-Once a day this bot searches the web, picks a story in your niche, writes a carousel, fact-checks it
-in a separate pass, draws the slides and publishes them through Instagram's official API. It runs on
-GitHub Actions, so your computer can be off. If no story passes the checks, it posts nothing that day.
+Once a day this bot takes the next practical tip from `topics.yaml`, researches it, writes a carousel,
+fact-checks it in a separate pass, draws the slides and publishes them through Instagram's official API. It runs on
+GitHub Actions, so your computer can be off. If no topic passes the checks, it posts nothing that day.
 
 If the fact-check finds a real fault, the bot corrects the draft and checks all of it again, at most twice.
-After that it drops the story and tries one different story. Small style remarks are only logged. Failed
-drafts and the reasons are kept for 7 days as `rejected-drafts` on the run's page in the Actions tab.
+After that it drops the topic and tries the next one, two per run. Small style remarks are only logged.
+Failed drafts, declined topics and the reasons are kept for 7 days as `rejected-drafts` on the run's page
+in the Actions tab. The log lists every web search.
+
+**Topics.** Each topic in `topics.yaml` is used once, from top to bottom. One that fails in a live run goes
+behind the unused ones and is tried again later. When all are used, the bot warns and posts nothing, so add
+new ones at the end in time.
+
+**Sources.** A post needs one source from `official_domains` in `config.yaml`, or two different websites.
 
 ## Setup
 
@@ -37,8 +44,8 @@ When this token expires, renewals stop, so note the date.
 | `IG_ACCESS_TOKEN` | from step 2 |
 | `GH_PAT` | from step 5 |
 
-**7. Your settings.** `config.yaml` is already filled in for CloudBerry. Check the topic, the
-audience and the call to action. `max_searches_per_run` caps the paid web searches of one run. Use `brand/profile-picture.png` as the profile photo.
+**7. Your settings.** `config.yaml` is already filled in for CloudBerry. Check the
+topics in `topics.yaml`, the audience and the call to action. `max_searches_per_run` caps the paid web searches of one run. Use `brand/profile-picture.png` as the profile photo.
 
 ## First run
 
@@ -61,6 +68,7 @@ Set `paused: true` in `config.yaml`, or disable the workflow in the Actions tab.
 
 | File | Job |
 |---|---|
+| `topics.yaml` | the tips, in posting order |
 | `config.yaml` | your settings |
 | `writer.py` | research, writing, fact-check, corrections |
 | `photos.py` | finds a cover photo; Claude picks and describes it |

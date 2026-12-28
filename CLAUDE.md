@@ -1,6 +1,7 @@
 # CloudBerry Instagram autopilot
 
-Unattended bot: researches news, writes a Slovak carousel, fact-checks it, draws it, and posts it daily
+Unattended bot: takes the next practical tip from `topics.yaml`, researches it, writes a Slovak carousel,
+fact-checks it, draws it, and posts it daily
 to CloudBerry's Instagram from GitHub Actions. Flow: `bot.py create` -> commit images -> `bot.py publish`.
 Planning happens in a separate Claude chat. You execute one task at a time and report back.
 
@@ -16,7 +17,12 @@ Planning happens in a separate Claude chat. You execute one task at a time and r
 - Use only the official Instagram API. No password logins, scraping or browser automation.
 - Every draft, also after a repair or correction, must pass the format check and a full fact-check. Only
   an empty `blocking` list approves it. Repairs and corrections get no web access and add nothing new.
-- Limits per run: 2 stories, 2 corrections per story, `max_searches_per_run` searches. Never skip or
+- Topics come only from `topics.yaml`, in order, each once. In a live run a failed topic goes behind the
+  unused ones (`posts/failed.json`). Do not reword used topics.
+- Sources: one from `official_domains` (exact domain or subdomain) or two different websites, and always
+  from the real search results. Do not add official domains without asking.
+- No run may end without a logged reason. Declined topics and stopped drafts go to `rejected/`.
+- Limits per run: 2 topics, 2 corrections per topic, `max_searches_per_run` searches. Never skip or
   shorten the fact-check to save searches; without approval there is no post.
 - Alt text is written after the cover is chosen, from the real photo, and never identifies a person.
 - Do not weaken the source check, fact-check, duplicate check or AI disclosure to make something pass.

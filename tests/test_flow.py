@@ -1,4 +1,5 @@
 """Offline end-to-end test: simulated AI replies and a simulated Instagram server."""
+import contextlib
 import json
 import os
 import sys
@@ -59,7 +60,7 @@ import writer
 
 instagram.time.sleep = lambda s: None
 good = dict(
-    found_good_story=True, topic="TEST", cover_title="Čo si zákazník všimne na webe ako prvé",
+    can_write=True, decline_reason="", cover_title="Čo si zákazník všimne na webe ako prvé",
     cover_subtitle="Ukážka", slides=[dict(title=f"Bod {i}", body="Krátky text.") for i in (1, 2, 3)],
     closing="Vyskúšajte to dnes.", caption="Ukážka. Zdroje: A, B.", hashtags=["#web", "malé firmy"],
     photo_searches=["cafe owner"], sources=[dict(publisher="A", url="https://www.a.com/x/"),
@@ -78,7 +79,7 @@ OK = turn({"blocking": [], "minor": []})
 MINOR = turn({"blocking": [], "minor": ["repeats itself"]})
 NO = turn({"blocking": ["wrong date"], "minor": ["repeats itself"]})
 WRITER, CHECKER = bot.CFG["writer_model"], bot.CFG["checker_model"]
-replies, asked = [], []
+replies, asked, dropped = [], [], []
 
 
 def answer(**k):
@@ -93,9 +94,11 @@ def write(*script):
     """Run the writer on scripted replies. Returns (post or None, rejected drafts, requests made)."""
     replies[:], rejected = script, []
     asked.clear()
+    dropped.clear()
     writer.TOTAL.clear()
     try:
-        post = writer.write_post(bot.CFG, bot.TODAY, [], lambda name, d: rejected.append(d))
+        post = writer.write_post(bot.CFG, bot.TODAY, ["TOPIC 1", "TOPIC 2"],
+                                 lambda name, d: rejected.append(d), dropped.append)
     except writer.SkipPost:
         post = None
     assert not replies, "fewer AI calls than expected"
@@ -155,28 +158,55 @@ for edited in (extra, swapped):
     assert post["sources"] == good["sources"] and kinds(sent) == "WEFEF"
     assert all("fake.com" in prompt(sent[n]) for n in (2, 4)), "the fact-checker must know what was removed"
 
-# After two failed corrections the story is dropped, and the second story must avoid its topic.
-other = dict(good, topic="OTHER", cover_title="Iný príbeh")
-post, rejected, sent = write(turn(found, good), NO, turn(good), NO, turn(good), NO, turn(found, other), OK)
-assert post["topic"] == "OTHER" and kinds(sent) == "WFEFEFWF" and len(rejected) == 3
-assert "DIFFERENT" not in prompt(sent[0]) and "DIFFERENT" in prompt(sent[6])
-assert good["topic"] in prompt(sent[6]) and good["cover_title"] in prompt(sent[6])
+# After two failed corrections the topic is dropped and the next one is tried.
+post, rejected, sent = write(turn(found, good), NO, turn(good), NO, turn(good), NO, turn(found, good), OK)
+assert post["topic"] == "TOPIC 2" and kinds(sent) == "WFEFEFWF" and len(rejected) == 3 and dropped == ["TOPIC 1"]
+assert "TOPIC 1" in prompt(sent[0]) and "TOPIC 2" in prompt(sent[6]) and "TOPIC 1" not in prompt(sent[6])
 
-# A failed repair, or only one real source, also moves on to the second story. Two failures mean no post.
+# A failed repair, or too few real sources, also moves on. Two failures mean no post.
 post, rejected, sent = write(turn(found, long_title), turn(long_title), turn(found, invented))
 assert post is None and kinds(sent) == "WEW" and all(r["format_problems"] for r in rejected) and len(rejected) == 2
 post, rejected, sent = write(*[turn(found, good), NO, turn(good), NO, turn(good), NO] * 2)
-assert post is None and kinds(sent) == "WFEFEF" * 2 and len(rejected) == 6
+assert post is None and kinds(sent) == "WFEFEF" * 2 and len(rejected) == 6 and dropped == ["TOPIC 1", "TOPIC 2"]
+
+# A declined topic moves on to the next one. The reason and the searches are kept.
+query = N(type="server_tool_use", name="web_search", input={"query": "firemný profil"})
+decline = dict(good, can_write=False, decline_reason="nothing reliable")
+post, rejected, sent = write(turn(query, found, decline), turn(found, good), OK)
+assert post["topic"] == "TOPIC 2" and kinds(sent) == "WWF" and dropped == ["TOPIC 1"]
+assert rejected[0]["reason"] == "nothing reliable" and rejected[0]["topic"] == "TOPIC 1"
+assert rejected[0]["searches"] == [f"{WRITER}: firemný profil"]
+
+# So does a refusal by the model, also with a reason.
+post, rejected, sent = write(turn(stop="refusal"), turn(found, good), OK)
+assert post["topic"] == "TOPIC 2" and "refusal" in rejected[0]["reason"] and dropped == ["TOPIC 1"]
+
+# One official source is enough; one unofficial source or a look-alike is not.
+for url, enough in (("https://support.google.com/business/answer/1", True), ("https://www.sk-cert.sk/x", True),
+                    ("https://a.com/x", False), ("https://support.google.com.example.com/x", False),
+                    ("https://notsupport.google.com/x", False), ("https://google.com/x", False),
+                    ("https://support.google.com@example.com/x", False), ("https://example.com/support.google.com", False)):
+    single = dict(good, sources=[dict(publisher="P", url=url)])
+    listed = N(type="web_search_tool_result", content=[N(url=url)])
+    post, rejected, sent = write(*((turn(listed, single), OK) if enough else [turn(listed, single)] * 2))
+    assert bool(post) == enough and kinds(sent) == ("WF" if enough else "WW"), url
+# An official address that was not in the search results does not count.
+single = dict(good, sources=[dict(publisher="Google", url="https://support.google.com/made-up")])
+post, rejected, sent = write(turn(found, single), turn(found, single))
+assert post is None and kinds(sent) == "WW"
 
 # The search limit ends the run without a post, and never shortens or skips a fact-check.
-limit = bot.CFG["max_searches_per_run"]
-post, rejected, sent = write(turn(found, good, searches=limit - 3))
-assert post is None and kinds(sent) == "W"
-used = turn({"blocking": ["wrong date"], "minor": []}, searches=limit - 5)
-post, rejected, sent = write(turn(found, good, searches=5), used, turn(good))
+limit, check = bot.CFG["max_searches_per_run"], bot.CFG["check_searches"]
+post, rejected, sent = write(turn(found, good, searches=limit - check + 1))
+assert post is None and kinds(sent) == "W" and dropped == ["TOPIC 1"] and "limit" in rejected[0]["reason"]
+used = turn({"blocking": ["wrong date"], "minor": []}, searches=limit - check)
+post, rejected, sent = write(turn(found, good, searches=1), used, turn(fixed))
 assert post is None and kinds(sent) == "WFE", "a corrected draft without a re-check must not get through"
-post, rejected, sent = write(turn(found, long_title, searches=limit - 6), turn(long_title), turn(found, good), OK)
-assert post and sent[2]["tools"][0]["max_uses"] == 2, "research must leave enough searches for the fact-check"
+assert rejected[-1]["draft"]["closing"] == "Opravené."
+post, rejected, sent = write(turn(found, long_title, searches=limit - check - 1), turn(long_title), turn(found, good), OK)
+assert post and sent[2]["tools"][0]["max_uses"] == 1, "research must leave enough searches for the fact-check"
+post, rejected, sent = write(turn(found, long_title, searches=limit - check), turn(long_title))
+assert post is None and dropped == ["TOPIC 1"], "a topic that never started has not failed"
 
 # A reply that does not fit the schema is asked for again, once.
 post, rejected, sent = write(turn(stop="schema_enforcement_failed"), turn(found, good), OK)
@@ -200,10 +230,11 @@ with tempfile.TemporaryDirectory() as tmp:
     assert not bot.FILE.exists(), "a paused bot must not create live posts"
     os.environ["LIVE"] = "false"
     bot.create()
-    assert not replies, "the invented source should have forced a second story"
+    assert not replies, "the invented source should have forced a second topic"
     assert "description" in str(asked[-1]["output_config"]) and "choice" in str(asked[-2]["output_config"])
     assert asked[-1]["model"] == CHECKER and asked[-1]["messages"][0]["content"][0]["type"] == "image"
     draft = json.loads(bot.FILE.read_text(encoding="utf-8"))
+    assert draft["topic"] == bot.TOPICS[1] and not bot.failed_topics(), "a preview must not reorder topics"
     assert draft["photo"]["id"] == 2 and "Foto: Autor 2 / Pixabay" in draft["full_caption"]
     assert draft["alt_text"] == f"Mechanik s telefónom v dielni, s nadpisom: {good['cover_title']}."
     assert "fake.com" in next((bot.ROOT / "rejected").glob("*.json")).read_text(encoding="utf-8")
@@ -216,6 +247,30 @@ with tempfile.TemporaryDirectory() as tmp:
     bot.create()
     bot.publish()
     assert not replies and not bot.FILE.exists() and not posts, "a rejected draft must not be published"
+    assert not bot.failed_topics()
+
+    # In a live run, failed topics go behind the unused ones, and used ones never come back.
+    os.environ["LIVE"] = "true"
+    replies[:] = [turn(found, decline)] * 2
+    bot.create()
+    assert not bot.FILE.exists() and bot.failed_topics() == bot.TOPICS[:2]
+    assert bot.next_topics(set()) == bot.TOPICS[2:] + bot.TOPICS[:2]
+    assert bot.next_topics({bot.TOPICS[2], bot.TOPICS[0]}) == bot.TOPICS[3:] + [bot.TOPICS[1]]
+    bot.failed(bot.TOPICS[0])
+    assert bot.next_topics(set())[-2:] == [bot.TOPICS[1], bot.TOPICS[0]]
+
+    # When every topic is used, there is a clear warning, no AI call and no post.
+    archive = bot.ROOT / "posts" / "2000-01-01" / "post.json"
+    archive.parent.mkdir()
+    everything, bot.TOPICS = bot.TOPICS, bot.TOPICS[:1]
+    archive.write_text(json.dumps({"topic": bot.TOPICS[0]}), encoding="utf-8")
+    asked.clear()
+    printed = io.StringIO()
+    with contextlib.redirect_stdout(printed):
+        bot.create()
+    assert not asked and not bot.FILE.exists() and "::warning::No post today: every topic" in printed.getvalue()
+    bot.TOPICS = everything
+    os.environ["LIVE"] = "false"
     accepted.rename(bot.FILE)
 
     bot.publish()

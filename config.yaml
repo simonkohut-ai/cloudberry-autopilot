@@ -2,7 +2,6 @@
 
 paused: true             # true = previews only, nothing is posted
 
-niche: "websites, online presence, AI and simple digital tools that help a small business win customers or save time"
 audience: "owners of small Slovak businesses: tradespeople, car repair shops, restaurants, guesthouses. Busy, not technical"
 language: "Slovak"
 tone: >-
@@ -13,7 +12,6 @@ avoid: >-
   politics, legal, tax, medical or financial advice, tragedies, rumours, attacks on named businesses,
   and any claim about CloudBerry's own clients, results, prices or offers
 
-max_age_days: 14         # ignore news older than this
 hashtags: 5              # at most this many
 cover_photo: true        # false = plain CloudBerry covers
 logo_opacity: 0.92       # logo on photos: 1 = solid white, lower = more see-through
@@ -22,7 +20,21 @@ disclosure: "Vytvorené s pomocou AI. Zdroje sú uvedené vyššie."
 
 writer_model: "claude-sonnet-5-6"   # writing, repairs and corrections
 checker_model: "claude-haiku-5-5"   # fact-check, photo choice and alt text
-research_searches: 5     # search limit when writing the post
-check_searches: 4        # search limit for each fact-check
+research_searches: 3     # search limit when writing the post
+check_searches: 3        # search limit for each fact-check
 max_searches_per_run: 20 # for the whole run; if it runs out before approval, nothing is posted
+
+# One source from these websites or their subdomains is enough. Otherwise a post needs two different websites.
+official_domains:
+  - support.google.com
+  - business.google.com
+  - help.instagram.com
+  - faq.whatsapp.com
+  - business.whatsapp.com
+  - sk-cert.sk
+  - nbu.gov.sk
+  - minv.sk
+  - cisa.gov
+  - ncsc.gov.uk
+
 instagram_api_version: "v24.0"
