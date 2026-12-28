@@ -21,6 +21,12 @@ Planning happens in a separate Claude chat. You execute one task at a time and r
 - News: `news.py` reads the feeds in `config.yaml` for free, last 3 days, or 7 if there are too few articles or no
   suitable story. Never a story or page already in `posts/`. Haiku picks from titles, Sonnet writes only from the
   downloaded texts, Haiku checks against the same texts. No web search or web fetch in news mode.
+- News language: Sonnet proofreads the draft once, always before the fact-check, and may not touch facts. In news
+  mode Haiku judges facts, credits, certainty, harm and forbidden content; language is only a minor note. No text
+  may change after the fact-check approved it.
+- Copied sentences (10 words in a row) are refused; plain lists, names, short titles and official terms do not count.
+- A preview without an approved draft leaves a sample in `rejected/NESCHVALENE/`, stamped on every slide. Never create
+  one in a live run, never write it to `posts/`. `publish` accepts only posts that `create` marked `approved`.
 - News may report an incident, outage, leak or price change at a named company neutrally: only what is confirmed and
   by whom, no blame, no speculation, no advice to stop using the company (`INCIDENTS` in `writer.py`).
 - News sources: one article from a feed marked `official`, or two different media sites, with readable text and
@@ -37,7 +43,8 @@ Planning happens in a separate Claude chat. You execute one task at a time and r
   opened a page and it does not support the post. Code, not the model, writes the "Zdroje:" line.
 - No run may end without a logged reason. Every draft goes to `rejected/` before its check, approved ones too.
 - Limits per run: 2 stories or topics, 2 corrections each, and `max_cost_per_run_usd`; tips also
-  `max_searches_per_run`. In news mode no AI call starts if it could pass the cost limit. Keep `prices` current when
+  `max_searches_per_run`. In news mode no AI call starts if it could pass the cost limit, and
+  `reserve_usd` is kept for the photo steps. Keep `prices` current when
   a model changes. Never skip or shorten the fact-check to save money; without approval there is no post.
 - Alt text is written after the cover is chosen, from the real photo, and never identifies a person.
 - Do not weaken the source check, fact-check, duplicate check or AI disclosure to make something pass.

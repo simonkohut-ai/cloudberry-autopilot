@@ -19,13 +19,16 @@ paywalled articles. `python bot.py feeds` lists the current candidates without a
 writer opens every page it cites and the checker opens them again; a post needs one of the `official_domains`, or two
 different websites. The line with the sources in the caption is added automatically.
 
+**Language.** In `news`, the AI proofreads each draft before the fact-check. After approval the text no longer changes.
+
 **Corrections.** If the fact-check finds a real fault, the bot corrects the draft and checks all of it
 again, at most twice. After that it drops the story or topic and tries one more. Small style remarks are only
 logged. All drafts and the reasons are kept for 7 days as `rejected-drafts` on the run's page in the
-Actions tab. The log lists every article or page that was read.
+Actions tab. The log lists every article or page that was read. If a preview approves nothing, the best draft is also
+drawn there as slides marked NESCHVALENE, so you can see how it would look. Those can never be published.
 
 **Cost.** Each mode has its own `max_cost_per_run_usd`. In `news`, a call to the AI does not start if it could pass
-the limit. In `tips`, the cost is only known after each call, so a run can end slightly above it; `max_searches_per_run`
+the limit, and `reserve_usd` is kept for the photo. In `tips`, the cost is only known after each call, so a run can end slightly above it; `max_searches_per_run`
 also applies. Costs are worked out from `prices` in `config.yaml`, so update them if Anthropic changes its prices.
 
 ## Setup

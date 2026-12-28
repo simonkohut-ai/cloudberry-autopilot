@@ -210,7 +210,7 @@ SKIP = {"script", "style", "noscript", "template", "nav", "aside", "footer", "fo
         "figure", "figcaption", "iframe", "video", "audio", "header"}
 TEXT = {"p", "li", "h2", "h3", "h4", "blockquote", "td"}
 NOISE = re.compile(r"(^|[\s_-])(related|recirc\w*|comments?|disqus|newsletter|share|sharing|social|cookies?|"
-                   r"promo|advert\w*|breadcrumbs?|tags|author-?bio|read-?more|popular|najcitanejsie|suvisiace)($|[\s_-])", re.I)
+                   r"promo|breadcrumbs?|tags|author-?bio|read-?more|popular|najcitanejsie|suvisiace)($|[\s_-])|(^|\s)(ads?|advert|advertisement)($|\s)", re.I)
 
 
 class _Page(HTMLParser):

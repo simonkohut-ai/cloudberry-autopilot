@@ -16,11 +16,13 @@ modes:
     slides: [3, 4]       # fewest and most slides between the cover and the last one
     body_chars: 180      # longest text on a slide
     caption_chars: 500   # longest caption, without sources, disclosure and hashtags
-    max_cost_per_run_usd: 0.25   # no AI call starts if it could pass this
+    max_cost_per_run_usd: 0.30   # no AI call starts if it could pass this
+    reserve_usd: 0.03    # part of the limit kept for the photo and its description
     min_articles: 15     # with fewer articles in 3 days, 7 days are used
     max_articles: 200    # titles shown to the AI, newest first
     # A post needs one official article, or articles from two different media sites. Test with: python bot.py feeds
     # Left out because their robots.txt blocks Claude or AI use: BBC, The Verge, Ars Technica, TechCrunch.
+    # Czech and English articles are fine as sources; the post itself is Slovak.
     feeds:
       - {name: Google, site: blog.google, type: official, url: "https://blog.google/rss/"}
       - {name: Meta, site: about.fb.com, type: official, url: "https://about.fb.com/news/feed/"}
@@ -33,9 +35,12 @@ modes:
       - {name: TOUCHIT, site: touchit.sk, type: media, url: "https://touchit.sk/feed/"}
       - {name: DSL.sk, site: dsl.sk, type: media, url: "https://www.dsl.sk/export/rss_articles.php", body: article_body}
       - {name: MojAndroid, site: mojandroid.sk, type: media, url: "https://www.mojandroid.sk/feed/"}
-      - {name: FonTech, site: fontech.startitup.sk, type: media, url: "https://fontech.startitup.sk/feed/"}
       - {name: TECHBOX, site: techbox.sk, type: media, url: "https://www.techbox.sk/feed"}
-      - {name: Vosveteit.sk, site: vosveteit.zoznam.sk, type: media, url: "https://vosveteit.zoznam.sk/feed/"}
+      - {name: Lupa.cz, site: lupa.cz, type: media, url: "https://www.lupa.cz/rss/clanky/"}
+      - {name: SvetAndroida.cz, site: svetandroida.cz, type: media, url: "https://www.svetandroida.cz/feed/"}
+      - {name: SMARTmania.cz, site: smartmania.cz, type: media, url: "https://smartmania.cz/feed/"}
+      - {name: mobilenet.cz, site: mobilenet.cz, type: media, url: "https://mobilenet.cz/rss"}
+      - {name: MacRumors, site: macrumors.com, type: media, url: "https://feeds.macrumors.com/MacRumors-All"}
   tips:
     audience: "owners of small Slovak businesses: tradespeople, car repair shops, restaurants, guesthouses. Busy, not technical"
     tone: >-

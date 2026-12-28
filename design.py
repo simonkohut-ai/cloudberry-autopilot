@@ -108,7 +108,18 @@ def photo_cover(cfg, photo, total, text_top):
     return img, ImageDraw.Draw(img)
 
 
-def render(cfg, post, folder, photo=None):
+def stamp(img, text):
+    """Write a warning in large letters across the whole picture."""
+    kind = Type("SpaceGrotesk", 150, 700, 0, 1)
+    layer = Image.new("L", (1500, 260))
+    kind.draw(ImageDraw.Draw(layer), (1500 - kind.width(text)) / 2, 185, text, 255)
+    layer = layer.rotate(45, expand=True, resample=Image.Resampling.BICUBIC)
+    at = ((W - layer.width) // 2, (H - layer.height) // 2)
+    img.paste("#dc2626", (*at, at[0] + layer.width, at[1] + layer.height), layer.point(lambda v: v * 0.8))
+
+
+def render(cfg, post, folder, photo=None, warning=None):
+    """Save the slides as 1.jpg, 2.jpg ... With a warning, no slide is ever saved without it."""
     total = len(post["slides"]) + 2
     images = []
 
@@ -142,5 +153,7 @@ def render(cfg, post, folder, photo=None):
 
     folder.mkdir(parents=True, exist_ok=True)
     for n, img in enumerate(images, 1):
+        if warning:
+            stamp(img, warning)
         img.save(folder / f"{n}.jpg", quality=93, subsampling=0)
     return len(images)

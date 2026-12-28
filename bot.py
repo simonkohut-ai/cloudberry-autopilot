@@ -24,6 +24,7 @@ FOLDER = ROOT / "posts" / TODAY
 FILE = FOLDER / "post.json"
 TOPICS = yaml.safe_load((ROOT / "topics.yaml").read_text(encoding="utf-8"))
 TRIES = 2               # tips to try per run
+WARNING = "NESCHVALENE" # written across every slide of a sample that was not approved
 
 
 def save(post):
@@ -58,36 +59,68 @@ def next_topics(used):
     return [t for t in free if t not in behind] + [t for t in behind if t in free]
 
 
+def sample(used_photos):
+    """In a preview without an approved draft, draw the best one with a warning on it, so there is something to learn from.
+
+    It goes to rejected/, never to posts/, and publish() refuses anything that create() did not mark as approved.
+    """
+    import photos
+    from design import render
+    from writer import SkipPost, best_draft, full_caption, print_totals
+    post = best_draft()
+    if os.environ.get("LIVE") == "true" or not post:
+        return
+    photo, post = None, dict(post, approved=False, status=WARNING)
+    try:
+        try:
+            photo, post["photo"] = photos.find(CFG, post, used_photos)
+            post["alt_text"] = photos.alt_text(CFG, post, photo)
+        except SkipPost as e:
+            print(f"::warning::Sample without the full photo step: {e}")
+            post["alt_text"] = photos.alt_text(CFG, post, None) if photo is None else f"Fotografia. {post['cover_title']}"
+        post["full_caption"] = f"{WARNING}\n\n{full_caption(CFG, post)}"
+        folder = ROOT / "rejected" / WARNING / TODAY
+        render(CFG, post, folder, photo, warning=WARNING)
+        (folder / "sample.json").write_text(json.dumps(post, ensure_ascii=False, indent=2), encoding="utf-8")
+        print(f"Sample that was NOT approved: {post['topic']}\n\n{post['full_caption']}\n\nAlt text: {post['alt_text']}")
+    except Exception as e:              # a sample must never break the run
+        print(f"::warning::The sample could not be drawn ({type(e).__name__})")
+    print_totals()
+
+
 def create():
     import photos
     from design import render
-    from writer import LOG, TOTAL, SkipPost, full_caption, print_totals, write_news, write_tip
+    from writer import DRAFTS, LOG, TOTAL, SkipPost, full_caption, print_totals, write_news, write_tip
     if CFG["paused"] and os.environ.get("LIVE") == "true":     # previews still work
         return print("Paused in config.yaml")
     if FILE.exists():
         return print("Today's post already exists")
     TOTAL.clear()
     LOG.clear()
+    DRAFTS.clear()
     old = sorted(ROOT.glob("posts/*/post.json"))
     old = [json.loads(p.read_text(encoding="utf-8")) for p in old]
     topics = next_topics({p["topic"] for p in old})
     if CFG["mode"] == "tips" and not topics:
         return print("::warning::No post today: every topic in topics.yaml has been used. Add new ones.")
-    post = None
+    post, used_photos = None, {p["photo"]["id"] for p in old if p.get("photo")}
     try:
         post = (write_tip(CFG, TODAY, topics[:TRIES], reject, failed) if CFG["mode"] == "tips"
                 else write_news(CFG, TODAY, old, reject))
-        photo, post["photo"] = photos.find(CFG, post, {p["photo"]["id"] for p in old if p.get("photo")})
+        photo, post["photo"] = photos.find(CFG, post, used_photos)
         post["alt_text"] = photos.alt_text(CFG, post, photo)
     except SkipPost as e:
         if post:                # approved, but the cost limit was reached at the photo
             reject("stopped", {"reason": str(e), "draft": post})
-        return print(f"::warning::No post today: {e}")
+        print(f"::warning::No post today: {e}")
+        return None if post else sample(used_photos)
     finally:
         print_totals()
     post["full_caption"] = full_caption(CFG, post)
     post["images"] = render(CFG, post, FOLDER, photo)
     post["instagram_id"] = None
+    post["approved"] = True             # only here, after the fact-check
     save(post)
     print(f"Created: {post['topic']}\n\n{post['full_caption']}")
 
@@ -123,6 +156,8 @@ def publish():
     if CFG["paused"] or not FILE.exists():
         return print("Nothing to publish")
     post = json.loads(FILE.read_text(encoding="utf-8"))
+    if post.get("approved") is not True or post.get("status") == WARNING:
+        return print("::warning::Not published: this post was not approved")
     if post["instagram_id"]:
         return print("Already published today")
     base = f"{os.environ['IMAGE_BASE_URL'].rstrip('/')}/posts/{TODAY}"
