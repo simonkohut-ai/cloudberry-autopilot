@@ -21,6 +21,8 @@ Planning happens in a separate Claude chat. You execute one task at a time and r
 - News: `news.py` reads the feeds in `config.yaml` for free, last 3 days, or 7 if there are too few articles or no
   suitable story. Never a story or page already in `posts/`. Haiku picks from titles, Sonnet writes only from the
   downloaded texts, Haiku checks against the same texts. No web search or web fetch in news mode.
+- News may report an incident, outage, leak or price change at a named company neutrally: only what is confirmed and
+  by whom, no blame, no speculation, no advice to stop using the company (`INCIDENTS` in `writer.py`).
 - News sources: one article from a feed marked `official`, or two different media sites, with readable text and
   claims that rely on them. Code sets the sources, not the model.
 - Downloads: respect robots.txt, also its blocks for Claude, and crawl delays. Honest user agent, no paywall or

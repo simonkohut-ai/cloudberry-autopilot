@@ -402,7 +402,10 @@ them or makes a claim that only they support: {json.dumps(removed, ensure_ascii=
 2. Compare each claim in the CLAIMS list with the article it cites.
 3. Read the whole post and look for factual statements missing from the list. Check them the same way.
 4. If no cited article is official, articles from two different sites must both report the main news itself.
-   An article about something else does not count, and it belongs in unsupporting_sources."""
+   An article about something else does not count, and it belongs in unsupporting_sources.
+
+{INCIDENTS}
+Breaking one of these three points is a blocking fault."""
     else:
         steps = f"""1. First OPEN every one of these cited pages with web_fetch, before anything else:
 {chr(10).join(s['url'] + '  (' + s['publisher'] + ')' for s in post['sources'])}
@@ -599,6 +602,15 @@ TOPIC: {topic}""", """THE TIP
     raise SkipPost("no topic passed the checks")
 
 
+NEUTRAL = """The ban on attacks on named businesses does not forbid neutral reporting of an incident, outage, data leak
+or price change at a named company."""
+INCIDENTS = NEUTRAL + """ For such a story:
+- Report only what the articles say is confirmed, and say who confirmed it. Mark anything unconfirmed as such.
+- No blame, no speculation about causes or culprits, no advice to stop using the company.
+- For a leak or scam, include what people can safely do, but only if an article says it, or worded clearly as our
+  own low-risk advice, for example to watch out for suspicious messages and not to click on links in them."""
+
+
 STORY_RULES = """- It must have happened between {since} and {today}.
 - Choose what people will notice in daily life: a new feature, a launch, a price or rule change, an outage
   or a scam warning.
@@ -617,6 +629,8 @@ Niche: {cfg['niche']}
 Audience: {cfg['audience']}
 Never cover: {cfg['avoid']}
 Already covered, never repeat: {json.dumps(posted, ensure_ascii=False)}
+
+{NEUTRAL}
 
 RULES
 {STORY_RULES.format(since=since, today=today)}
@@ -709,6 +723,11 @@ STORY: {topic}""", f"""THE STORY
 - cover_title says what happened. The slides say what is new, who it affects and what it means for the
   reader, in that order. closing is one short takeaway.
 - Explain any technical term in plain words. Our own opinion or tip must be recognisable as ours.
+
+INCIDENTS
+{INCIDENTS}
+
+OTHER FIELDS
 - topic: the story in one short {cfg['language']} sentence with the names of the company and the product.
 - If the articles do not support such a post, or are not about the same event, set can_write to false, say
   why in decline_reason and leave the other fields empty. Otherwise leave decline_reason empty.""")
