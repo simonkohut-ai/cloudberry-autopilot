@@ -1,4 +1,4 @@
-"""Find a free Pixabay photo that fits the post. Claude looks at the candidates and chooses."""
+"""Find a free Pixabay photo that fits the post. Claude looks at the candidates, chooses, and describes the result."""
 import base64
 import io
 import json
@@ -14,6 +14,22 @@ API = "https://pixabay.com/api/"
 AGENT = {"User-Agent": "cloudberry-autopilot"}
 CHOICE = {"type": "object", "additionalProperties": False, "required": ["choice"],
           "properties": {"choice": {"type": "integer"}}}
+DESCRIPTION = {"type": "object", "additionalProperties": False, "required": ["description"],
+               "properties": {"description": {"type": "string"}}}
+
+
+def _image(jpeg):
+    return {"type": "image", "source": {"type": "base64", "media_type": "image/jpeg",
+                                        "data": base64.b64encode(jpeg).decode()}}
+
+
+def _look(cfg, content, schema):
+    """Ask the checker model about pictures."""
+    r = anthropic.Anthropic().messages.create(
+        model=cfg["checker_model"], max_tokens=4000, messages=[{"role": "user", "content": content}],
+        output_config={"format": {"type": "json_schema", "schema": schema}})
+    count(r, cfg["checker_model"])
+    return json.loads([b.text for b in r.content if b.type == "text"][-1])
 
 
 def _download(url):
@@ -45,15 +61,30 @@ AI-generated, visible brand logos or readable text, anything sad or suggestive, 
 the person shown look bad next to this headline. The lower half gets covered by text, so the subject
 should be in the upper or middle part. Answer with the photo number, or 0 if none is good enough."""}]
     for n, p in enumerate(photos, 1):
-        data = base64.b64encode(_download(p["webformatURL"])).decode()
-        content += [{"type": "text", "text": f"Photo {n}"},
-                    {"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": data}}]
-    r = anthropic.Anthropic().messages.create(
-        model=cfg["model"], max_tokens=4000, messages=[{"role": "user", "content": content}],
-        output_config={"format": {"type": "json_schema", "schema": CHOICE}})
-    count(r)
-    n = json.loads([b.text for b in r.content if b.type == "text"][-1])["choice"]
+        content += [{"type": "text", "text": f"Photo {n}"}, _image(_download(p["webformatURL"]))]
+    n = _look(cfg, content, CHOICE)["choice"]
     return photos[n - 1] if 1 <= n <= len(photos) else None
+
+
+def alt_text(cfg, post, img):
+    """One sentence for screen readers, written once the real cover is known."""
+    title = f"s nadpisom: {post['cover_title'].rstrip('.')}."
+    if img is None:
+        return f"Titulná grafika CloudBerry {title}"
+    try:
+        small, jpeg = img.copy(), io.BytesIO()
+        small.thumbnail((1000, 1000))
+        small.save(jpeg, "JPEG")
+        seen = _look(cfg, [_image(jpeg.getvalue()), {"type": "text", "text": f"""Describe this photo in {cfg['language']} for a blind
+reader, as one phrase of at most 150 characters without a full stop, starting with a capital letter.
+Say only what is visible: people, place, objects, activity. Never identify or name a person, and do not
+guess age, origin, health or feelings. Correct grammar and diacritics. No introduction such as "photo of"."""}],
+                     DESCRIPTION)["description"].strip().rstrip(".")
+        if seen:
+            return f"{seen[:300]}, {title}"
+    except Exception as e:
+        print(f"::warning::Alt text step failed ({type(e).__name__}), using a general description")
+    return f"Fotografia na titulnej strane {title}"
 
 
 def find(cfg, post, used):

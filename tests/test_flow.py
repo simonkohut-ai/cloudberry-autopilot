@@ -62,18 +62,22 @@ good = dict(
     found_good_story=True, topic="TEST", cover_title="Čo si zákazník všimne na webe ako prvé",
     cover_subtitle="Ukážka", slides=[dict(title=f"Bod {i}", body="Krátky text.") for i in (1, 2, 3)],
     closing="Vyskúšajte to dnes.", caption="Ukážka. Zdroje: A, B.", hashtags=["#web", "malé firmy"],
-    alt_text="Ukážka", photo_searches=["cafe owner"], sources=[dict(publisher="A", url="https://www.a.com/x/"),
+    photo_searches=["cafe owner"], sources=[dict(publisher="A", url="https://www.a.com/x/"),
                                 dict(publisher="B", url="https://b.com/y")])
 invented = dict(good, sources=[good["sources"][0], dict(publisher="Z", url="https://fake.com/1")])
 found = N(type="web_search_tool_result", content=[N(url="https://a.com/x"), N(url="https://b.com/y")])
 
 
-def turn(*content, stop="end_turn"):
+def turn(*content, stop="end_turn", searches=0):
     blocks = [c if isinstance(c, N) else N(type="text", text=json.dumps(c)) for c in content]
-    return N(content=blocks, stop_reason=stop, usage=N(input_tokens=1, output_tokens=1))
+    return N(content=blocks, stop_reason=stop, usage=N(
+        input_tokens=1, output_tokens=1, server_tool_use=N(web_search_requests=searches)))
 
 
-OK, NO = turn({"approved": True, "problems": []}), turn({"approved": False, "problems": ["wrong claim"]})
+OK = turn({"blocking": [], "minor": []})
+MINOR = turn({"blocking": [], "minor": ["repeats itself"]})
+NO = turn({"blocking": ["wrong date"], "minor": ["repeats itself"]})
+WRITER, CHECKER = bot.CFG["writer_model"], bot.CFG["checker_model"]
 replies, asked = [], []
 
 
@@ -91,16 +95,27 @@ def write(*script):
     asked.clear()
     writer.TOTAL.clear()
     try:
-        post = writer.write_post(bot.CFG, bot.TODAY, [], lambda n, d: rejected.append(d))
+        post = writer.write_post(bot.CFG, bot.TODAY, [], lambda name, d: rejected.append(d))
     except writer.SkipPost:
         post = None
     assert not replies, "fewer AI calls than expected"
     return post, rejected, list(asked)
 
 
-def is_check(request):
-    return request["output_config"]["format"]["schema"] is writer.CHECK_SCHEMA and "tools" in request
+def kinds(sent):
+    """W = research and writing, F = full fact-check, E = edit without web access."""
+    out = ""
+    for r in sent:
+        check = r["output_config"]["format"]["schema"] is writer.CHECK_SCHEMA
+        web = r["tools"][0]["max_uses"] if "tools" in r else 0
+        assert r["model"] == (CHECKER if check else WRITER)
+        assert not check or web == bot.CFG["check_searches"], "the fact-check must never be cut short"
+        out += "F" if check else "W" if web else "E"
+    return out
 
+
+def prompt(request):
+    return request["messages"][0]["content"]
 
 
 jpeg = io.BytesIO()
@@ -114,35 +129,67 @@ os.environ["PIXABAY_API_KEY"] = "test"
 # A too-long title is repaired without web access, and still fact-checked.
 long_title = dict(good, cover_title="x" * 76)
 post, rejected, sent = write(turn(found, long_title), turn(good), OK)
-assert post["cover_title"] == good["cover_title"] and not rejected
-assert len(sent) == 3 and "tools" in sent[0] and "tools" not in sent[1] and is_check(sent[2])
-assert writer.TOTAL["drafts"] == writer.TOTAL["repairs"] == 1
+assert post["cover_title"] == good["cover_title"] and not rejected and kinds(sent) == "WEF"
 
-# A repaired draft that the fact-checker rejects does not get through.
-post, rejected, sent = write(turn(found, long_title), turn(good), NO, turn(found, good), OK)
-assert post and len(rejected) == 1 and rejected[0]["before_repair"]["cover_title"] == "x" * 76
+# A blocking fault is corrected and the whole post is checked again.
+fixed = dict(good, closing="Opravené.")
+post, rejected, sent = write(turn(found, good), NO, turn(fixed), OK)
+assert post["closing"] == "Opravené." and kinds(sent) == "WFEF" and len(rejected) == 1
+assert "wrong date" in prompt(sent[2]) and "repeats itself" in prompt(sent[2])
+assert "Opravené." in prompt(sent[3]) and prompt(sent[3]).replace("Opravené.", good["closing"]) == prompt(sent[1])
 
-# A failed repair moves on to the next draft, without a fact-check.
-post, rejected, sent = write(turn(found, long_title), turn(long_title), turn(found, good), OK)
-assert post and len(rejected) == 1 and sum(map(is_check, sent)) == 1
+# A correction that breaks the format is repaired, and still fact-checked.
+post, rejected, sent = write(turn(found, good), NO, turn(long_title), turn(good), OK)
+assert post and kinds(sent) == "WFEEF"
 
-# An invented source is removed, even if the repair keeps it or swaps in another one.
+# Minor faults alone do not block.
+post, rejected, sent = write(turn(found, good), MINOR)
+assert post and not rejected and kinds(sent) == "WF"
+
+# An invented source is removed, even if a repair or correction keeps it or swaps in another one.
 fake = dict(publisher="Z", url="https://fake.com/1")
 extra = dict(good, sources=[*good["sources"], fake])
-for repaired in (extra, dict(good, sources=[*good["sources"], dict(publisher="Q", url="https://new.com/2")])):
-    post, rejected, sent = write(turn(found, extra), turn(repaired), OK)
-    assert post["sources"] == good["sources"] and is_check(sent[2])
-    assert "fake.com" in sent[2]["messages"][0]["content"], "the fact-checker must know what was removed"
+swapped = dict(good, sources=[*good["sources"], dict(publisher="Q", url="https://new.com/2")])
+for edited in (extra, swapped):
+    post, rejected, sent = write(turn(found, extra), turn(edited), NO, turn(edited), OK)
+    assert post["sources"] == good["sources"] and kinds(sent) == "WEFEF"
+    assert all("fake.com" in prompt(sent[n]) for n in (2, 4)), "the fact-checker must know what was removed"
 
-# With only one real source left there is nothing to repair: write a new draft.
-post, rejected, sent = write(turn(found, invented), turn(found, good), OK)
-assert post["sources"] == good["sources"] and all("tools" in s for s in sent)
+# After two failed corrections the story is dropped, and the second story must avoid its topic.
+other = dict(good, topic="OTHER", cover_title="Iný príbeh")
+post, rejected, sent = write(turn(found, good), NO, turn(good), NO, turn(good), NO, turn(found, other), OK)
+assert post["topic"] == "OTHER" and kinds(sent) == "WFEFEFWF" and len(rejected) == 3
+assert "DIFFERENT" not in prompt(sent[0]) and "DIFFERENT" in prompt(sent[6])
+assert good["topic"] in prompt(sent[6]) and good["cover_title"] in prompt(sent[6])
 
-# Three failures mean no post.
-post, rejected, sent = write(turn(found, good), NO, turn(found, long_title), turn(long_title), turn(found, invented))
-assert post is None and len(rejected) == 3 and all(r["problems"] for r in rejected)
+# A failed repair, or only one real source, also moves on to the second story. Two failures mean no post.
+post, rejected, sent = write(turn(found, long_title), turn(long_title), turn(found, invented))
+assert post is None and kinds(sent) == "WEW" and all(r["format_problems"] for r in rejected) and len(rejected) == 2
+post, rejected, sent = write(*[turn(found, good), NO, turn(good), NO, turn(good), NO] * 2)
+assert post is None and kinds(sent) == "WFEFEF" * 2 and len(rejected) == 6
 
-replies[:] = [turn(found, stop="pause_turn"), turn(invented), turn(found, good), OK, turn({"choice": 2})]
+# The search limit ends the run without a post, and never shortens or skips a fact-check.
+limit = bot.CFG["max_searches_per_run"]
+post, rejected, sent = write(turn(found, good, searches=limit - 3))
+assert post is None and kinds(sent) == "W"
+used = turn({"blocking": ["wrong date"], "minor": []}, searches=limit - 5)
+post, rejected, sent = write(turn(found, good, searches=5), used, turn(good))
+assert post is None and kinds(sent) == "WFE", "a corrected draft without a re-check must not get through"
+post, rejected, sent = write(turn(found, long_title, searches=limit - 6), turn(long_title), turn(found, good), OK)
+assert post and sent[2]["tools"][0]["max_uses"] == 2, "research must leave enough searches for the fact-check"
+
+# A reply that does not fit the schema is asked for again, once.
+post, rejected, sent = write(turn(stop="schema_enforcement_failed"), turn(found, good), OK)
+assert post and kinds(sent) == "WWF"
+
+# The plain cover gets a fixed text. A failed description never stops the post.
+assert photos.alt_text(bot.CFG, good, None) == f"Titulná grafika CloudBerry s nadpisom: {good['cover_title']}."
+replies[:] = []
+assert good["cover_title"] in photos.alt_text(bot.CFG, good, Image.new("RGB", (9, 9)))
+
+SEEN = turn({"description": "Mechanik s telefónom v dielni."})
+replies[:] = [turn(found, stop="pause_turn"), turn(invented), turn(found, good), OK, turn({"choice": 2}), SEEN]
+asked.clear()
 with tempfile.TemporaryDirectory() as tmp:
     bot.ROOT = Path(tmp)
     bot.FOLDER = bot.ROOT / "posts" / bot.TODAY
@@ -153,16 +200,19 @@ with tempfile.TemporaryDirectory() as tmp:
     assert not bot.FILE.exists(), "a paused bot must not create live posts"
     os.environ["LIVE"] = "false"
     bot.create()
-    assert not replies, "the invented source should have forced a second draft"
+    assert not replies, "the invented source should have forced a second story"
+    assert "description" in str(asked[-1]["output_config"]) and "choice" in str(asked[-2]["output_config"])
+    assert asked[-1]["model"] == CHECKER and asked[-1]["messages"][0]["content"][0]["type"] == "image"
     draft = json.loads(bot.FILE.read_text(encoding="utf-8"))
     assert draft["photo"]["id"] == 2 and "Foto: Autor 2 / Pixabay" in draft["full_caption"]
+    assert draft["alt_text"] == f"Mechanik s telefónom v dielni, s nadpisom: {good['cover_title']}."
     assert "fake.com" in next((bot.ROOT / "rejected").glob("*.json")).read_text(encoding="utf-8")
     bot.publish()
     assert not posts, "a paused bot must never publish"
 
     bot.CFG["paused"] = False
     accepted = bot.FILE.rename(bot.ROOT / "accepted.json")
-    replies[:] = [turn(found, good), NO] * 3        # the fact-checker rejects everything
+    replies[:] = [turn(found, good), NO, turn(good), NO, turn(good), NO] * 2        # the fact-checker rejects everything
     bot.create()
     bot.publish()
     assert not replies and not bot.FILE.exists() and not posts, "a rejected draft must not be published"

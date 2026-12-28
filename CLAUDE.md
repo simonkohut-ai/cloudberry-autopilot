@@ -14,6 +14,11 @@ Planning happens in a separate Claude chat. You execute one task at a time and r
 - Never set `paused: false`, run the workflow with publish on, or run `bot.py publish` against the real
   Instagram unless the user asks for exactly that in this session.
 - Use only the official Instagram API. No password logins, scraping or browser automation.
+- Every draft, also after a repair or correction, must pass the format check and a full fact-check. Only
+  an empty `blocking` list approves it. Repairs and corrections get no web access and add nothing new.
+- Limits per run: 2 stories, 2 corrections per story, `max_searches_per_run` searches. Never skip or
+  shorten the fact-check to save searches; without approval there is no post.
+- Alt text is written after the cover is chosen, from the real photo, and never identifies a person.
 - Do not weaken the source check, fact-check, duplicate check or AI disclosure to make something pass.
 - Do not commit local previews in `posts/<date>/`; the workflow would treat them as that day's post.
 - Cover photos come only from the Pixabay API, with the photographer credited in the caption. If none

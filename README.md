@@ -4,6 +4,10 @@ Once a day this bot searches the web, picks a story in your niche, writes a caro
 in a separate pass, draws the slides and publishes them through Instagram's official API. It runs on
 GitHub Actions, so your computer can be off. If no story passes the checks, it posts nothing that day.
 
+If the fact-check finds a real fault, the bot corrects the draft and checks all of it again, at most twice.
+After that it drops the story and tries one different story. Small style remarks are only logged. Failed
+drafts and the reasons are kept for 7 days as `rejected-drafts` on the run's page in the Actions tab.
+
 ## Setup
 
 **1. Instagram.** In the Instagram app, switch the account to a professional one (Creator or Business).
@@ -34,7 +38,7 @@ When this token expires, renewals stop, so note the date.
 | `GH_PAT` | from step 5 |
 
 **7. Your settings.** `config.yaml` is already filled in for CloudBerry. Check the topic, the
-audience and the call to action. Use `brand/profile-picture.png` as the profile photo.
+audience and the call to action. `max_searches_per_run` caps the paid web searches of one run. Use `brand/profile-picture.png` as the profile photo.
 
 ## First run
 
@@ -58,8 +62,8 @@ Set `paused: true` in `config.yaml`, or disable the workflow in the Actions tab.
 | File | Job |
 |---|---|
 | `config.yaml` | your settings |
-| `writer.py` | research, writing, fact-check |
-| `photos.py` | finds a cover photo; Claude picks it |
+| `writer.py` | research, writing, fact-check, corrections |
+| `photos.py` | finds a cover photo; Claude picks and describes it |
 | `design.py`, `brand/`, `fonts/` | CloudBerry slides |
 | `instagram.py` | publishing |
 | `bot.py` | ties it together |
