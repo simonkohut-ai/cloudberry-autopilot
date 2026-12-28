@@ -8,7 +8,7 @@ import anthropic
 import requests
 from PIL import Image, ImageOps
 
-from writer import count
+from writer import SkipPost, check_cost, count
 
 API = "https://pixabay.com/api/"
 AGENT = {"User-Agent": "cloudberry-autopilot"}
@@ -25,10 +25,11 @@ def _image(jpeg):
 
 def _look(cfg, content, schema):
     """Ask the checker model about pictures."""
+    check_cost(cfg)
     r = anthropic.Anthropic().messages.create(
         model=cfg["checker_model"], max_tokens=4000, messages=[{"role": "user", "content": content}],
         output_config={"format": {"type": "json_schema", "schema": schema}})
-    count(r, cfg["checker_model"])
+    count(cfg, r, cfg["checker_model"])
     return json.loads([b.text for b in r.content if b.type == "text"][-1])
 
 
@@ -54,8 +55,10 @@ def _choose(cfg, post, photos):
 Headline: {post['cover_title']}
 About: {post['topic']}
 
-It must clearly relate to the topic for a small-business owner, look natural and warm, and show a
-believable real place, object or person at work. Reject stock clichés (handshakes, glowing clouds or
+Readers: {cfg['audience']}
+
+It must clearly relate to the topic for these readers, look natural and warm, and show a believable real
+place, object or person. Reject stock clichés (handshakes, glowing clouds or
 robots), anything that looks
 AI-generated, visible brand logos or readable text, anything sad or suggestive, and photos that would make
 the person shown look bad next to this headline. The lower half gets covered by text, so the subject
@@ -82,6 +85,8 @@ guess age, origin, health or feelings. Correct grammar and diacritics. No introd
                      DESCRIPTION)["description"].strip().rstrip(".")
         if seen:
             return f"{seen[:300]}, {title}"
+    except SkipPost:            # the cost limit ends the run
+        raise
     except Exception as e:
         print(f"::warning::Alt text step failed ({type(e).__name__}), using a general description")
     return f"Fotografia na titulnej strane {title}"
@@ -101,6 +106,8 @@ def find(cfg, post, used):
                 img = ImageOps.exif_transpose(Image.open(io.BytesIO(raw))).convert("RGB")
                 return img, {"id": best["id"], "photographer": best["user"], "url": best["pageURL"]}
         print("::warning::No photo fitted, using the plain CloudBerry cover")
+    except SkipPost:            # the cost limit ends the run
+        raise
     except Exception as e:      # print only the type: the message could contain the key
         print(f"::warning::Photo step failed ({type(e).__name__}), using the plain CloudBerry cover")
     return None, None

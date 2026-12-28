@@ -1,19 +1,29 @@
 # CloudBerry Instagram autopilot
 
-Once a day this bot takes the next practical tip from `topics.yaml`, researches it, writes a carousel,
-fact-checks it in a separate pass, draws the slides and publishes them through Instagram's official API. It runs on
-GitHub Actions, so your computer can be off. If no topic passes the checks, it posts nothing that day.
+Once a day this bot researches a post, writes a carousel, fact-checks it in a separate pass, draws the
+slides and publishes them through Instagram's official API. It runs on GitHub Actions, so your computer
+can be off. If nothing passes the checks, it posts nothing that day.
 
-If the fact-check finds a real fault, the bot corrects the draft and checks all of it again, at most twice.
-After that it drops the topic and tries the next one, two per run. Small style remarks are only logged.
-Failed drafts, declined topics and the reasons are kept for 7 days as `rejected-drafts` on the run's page
-in the Actions tab. The log lists every web search.
+**Two modes**, set with `mode` in `config.yaml`. Each has its own audience, tone, call to action and
+trusted websites there.
+- `news`: something from the last 3 days that ordinary people will notice, or from the last 7 if there is
+  nothing. It never repeats a story from `posts/`.
+- `tips`: the next practical tip from `topics.yaml`, each used once, from top to bottom. One that fails in a
+  live run goes behind the unused ones. When all are used, the bot warns and posts nothing, so add new
+  ones at the end in time.
 
-**Topics.** Each topic in `topics.yaml` is used once, from top to bottom. One that fails in a live run goes
-behind the unused ones and is tried again later. When all are used, the bot warns and posts nothing, so add
-new ones at the end in time.
+**Sources.** The writer must open every page it cites, and the checker opens them again and compares each
+claim. A post needs one source from the mode's `official_domains`, or two different websites. The line
+with the sources in the caption is added automatically.
 
-**Sources.** A post needs one source from `official_domains` in `config.yaml`, or two different websites.
+**Corrections.** If the fact-check finds a real fault, the bot corrects the draft and checks all of it
+again, at most twice. After that it drops the story or topic and tries one more. Small style remarks are only
+logged. Failed drafts and the reasons are kept for 7 days as `rejected-drafts` on the run's page in the
+Actions tab. The log lists every web search and every opened page.
+
+**Cost.** A run stops without a post at `max_searches_per_run` searches or `max_cost_per_run_usd`. The cost is
+only known after each AI call, so a run can end slightly above the limit. It is worked out from `prices` in
+`config.yaml`, so update them if Anthropic changes its prices.
 
 ## Setup
 
@@ -45,7 +55,7 @@ When this token expires, renewals stop, so note the date.
 | `GH_PAT` | from step 5 |
 
 **7. Your settings.** `config.yaml` is already filled in for CloudBerry. Check the
-topics in `topics.yaml`, the audience and the call to action. `max_searches_per_run` caps the paid web searches of one run. Use `brand/profile-picture.png` as the profile photo.
+mode, the audience and the call to action. Use `brand/profile-picture.png` as the profile photo.
 
 ## First run
 

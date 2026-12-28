@@ -9,12 +9,21 @@ from zoneinfo import ZoneInfo
 import yaml
 
 ROOT = Path(__file__).parent
-CFG = yaml.safe_load((ROOT / "config.yaml").read_text(encoding="utf-8"))
+
+
+def config(mode=None):
+    """config.yaml, with the settings of the chosen mode on top."""
+    cfg = yaml.safe_load((ROOT / "config.yaml").read_text(encoding="utf-8"))
+    cfg["mode"] = mode or cfg["mode"]
+    return {**cfg, **cfg["modes"][cfg["mode"]]}
+
+
+CFG = config()
 TODAY = datetime.now(ZoneInfo(os.environ.get("BOT_TIMEZONE", "Europe/Bratislava"))).date().isoformat()
 FOLDER = ROOT / "posts" / TODAY
 FILE = FOLDER / "post.json"
 TOPICS = yaml.safe_load((ROOT / "topics.yaml").read_text(encoding="utf-8"))
-TRIES = 2               # topics per run
+TRIES = 2               # tips to try per run
 
 
 def save(post):
@@ -52,23 +61,27 @@ def next_topics(used):
 def create():
     import photos
     from design import render
-    from writer import QUERIES, TOTAL, SkipPost, full_caption, print_totals, write_post
+    from writer import LOG, TOTAL, SkipPost, full_caption, print_totals, write_news, write_tip
     if CFG["paused"] and os.environ.get("LIVE") == "true":     # previews still work
         return print("Paused in config.yaml")
     if FILE.exists():
         return print("Today's post already exists")
     TOTAL.clear()
-    QUERIES.clear()
+    LOG.clear()
     old = sorted(ROOT.glob("posts/*/post.json"))
     old = [json.loads(p.read_text(encoding="utf-8")) for p in old]
     topics = next_topics({p["topic"] for p in old})
-    if not topics:
+    if CFG["mode"] == "tips" and not topics:
         return print("::warning::No post today: every topic in topics.yaml has been used. Add new ones.")
+    post = None
     try:
-        post = write_post(CFG, TODAY, topics[:TRIES], reject, failed)
+        post = (write_tip(CFG, TODAY, topics[:TRIES], reject, failed) if CFG["mode"] == "tips"
+                else write_news(CFG, TODAY, old, reject))
         photo, post["photo"] = photos.find(CFG, post, {p["photo"]["id"] for p in old if p.get("photo")})
         post["alt_text"] = photos.alt_text(CFG, post, photo)
     except SkipPost as e:
+        if post:                # approved, but the cost limit was reached at the photo
+            reject("stopped", {"reason": str(e), "draft": post})
         return print(f"::warning::No post today: {e}")
     finally:
         print_totals()
