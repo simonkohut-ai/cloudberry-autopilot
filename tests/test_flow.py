@@ -73,9 +73,35 @@ def turn(*content, stop="end_turn"):
     return N(content=blocks, stop_reason=stop, usage=N(input_tokens=1, output_tokens=1))
 
 
-replies = [turn(found, stop="pause_turn"), turn(invented), turn(found, good),
-           turn({"approved": True, "problems": []}), turn({"choice": 2})]
-writer.anthropic.Anthropic = lambda: N(messages=N(create=lambda **k: replies.pop(0)))
+OK, NO = turn({"approved": True, "problems": []}), turn({"approved": False, "problems": ["wrong claim"]})
+replies, asked = [], []
+
+
+def answer(**k):
+    asked.append(k)
+    return replies.pop(0)
+
+
+writer.anthropic.Anthropic = lambda: N(messages=N(create=answer))
+
+
+def write(*script):
+    """Run the writer on scripted replies. Returns (post or None, rejected drafts, requests made)."""
+    replies[:], rejected = script, []
+    asked.clear()
+    writer.TOTAL.clear()
+    try:
+        post = writer.write_post(bot.CFG, bot.TODAY, [], lambda n, d: rejected.append(d))
+    except writer.SkipPost:
+        post = None
+    assert not replies, "fewer AI calls than expected"
+    return post, rejected, list(asked)
+
+
+def is_check(request):
+    return request["output_config"]["format"]["schema"] is writer.CHECK_SCHEMA and "tools" in request
+
+
 
 jpeg = io.BytesIO()
 Image.new("RGB", (400, 500), "#88aa77").save(jpeg, "JPEG")
@@ -85,6 +111,38 @@ photos.requests = N(get=lambda url, **k: N(raise_for_status=lambda: None, conten
                                            json=lambda: {"hits": hits}))
 os.environ["PIXABAY_API_KEY"] = "test"
 
+# A too-long title is repaired without web access, and still fact-checked.
+long_title = dict(good, cover_title="x" * 76)
+post, rejected, sent = write(turn(found, long_title), turn(good), OK)
+assert post["cover_title"] == good["cover_title"] and not rejected
+assert len(sent) == 3 and "tools" in sent[0] and "tools" not in sent[1] and is_check(sent[2])
+assert writer.TOTAL["drafts"] == writer.TOTAL["repairs"] == 1
+
+# A repaired draft that the fact-checker rejects does not get through.
+post, rejected, sent = write(turn(found, long_title), turn(good), NO, turn(found, good), OK)
+assert post and len(rejected) == 1 and rejected[0]["before_repair"]["cover_title"] == "x" * 76
+
+# A failed repair moves on to the next draft, without a fact-check.
+post, rejected, sent = write(turn(found, long_title), turn(long_title), turn(found, good), OK)
+assert post and len(rejected) == 1 and sum(map(is_check, sent)) == 1
+
+# An invented source is removed, even if the repair keeps it or swaps in another one.
+fake = dict(publisher="Z", url="https://fake.com/1")
+extra = dict(good, sources=[*good["sources"], fake])
+for repaired in (extra, dict(good, sources=[*good["sources"], dict(publisher="Q", url="https://new.com/2")])):
+    post, rejected, sent = write(turn(found, extra), turn(repaired), OK)
+    assert post["sources"] == good["sources"] and is_check(sent[2])
+    assert "fake.com" in sent[2]["messages"][0]["content"], "the fact-checker must know what was removed"
+
+# With only one real source left there is nothing to repair: write a new draft.
+post, rejected, sent = write(turn(found, invented), turn(found, good), OK)
+assert post["sources"] == good["sources"] and all("tools" in s for s in sent)
+
+# Three failures mean no post.
+post, rejected, sent = write(turn(found, good), NO, turn(found, long_title), turn(long_title), turn(found, invented))
+assert post is None and len(rejected) == 3 and all(r["problems"] for r in rejected)
+
+replies[:] = [turn(found, stop="pause_turn"), turn(invented), turn(found, good), OK, turn({"choice": 2})]
 with tempfile.TemporaryDirectory() as tmp:
     bot.ROOT = Path(tmp)
     bot.FOLDER = bot.ROOT / "posts" / bot.TODAY
@@ -98,10 +156,18 @@ with tempfile.TemporaryDirectory() as tmp:
     assert not replies, "the invented source should have forced a second draft"
     draft = json.loads(bot.FILE.read_text(encoding="utf-8"))
     assert draft["photo"]["id"] == 2 and "Foto: Autor 2 / Pixabay" in draft["full_caption"]
+    assert "fake.com" in next((bot.ROOT / "rejected").glob("*.json")).read_text(encoding="utf-8")
     bot.publish()
     assert not posts, "a paused bot must never publish"
 
     bot.CFG["paused"] = False
+    accepted = bot.FILE.rename(bot.ROOT / "accepted.json")
+    replies[:] = [turn(found, good), NO] * 3        # the fact-checker rejects everything
+    bot.create()
+    bot.publish()
+    assert not replies and not bot.FILE.exists() and not posts, "a rejected draft must not be published"
+    accepted.rename(bot.FILE)
+
     bot.publish()
     assert len(posts) == 1
     saved = json.loads(bot.FILE.read_text(encoding="utf-8"))

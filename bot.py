@@ -19,10 +19,18 @@ def save(post):
     FILE.write_text(json.dumps(post, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
+def reject(number, details):
+    """Keep a failed draft and its problems, so it can be looked at later."""
+    folder = ROOT / "rejected"
+    folder.mkdir(exist_ok=True)
+    (folder / f"{TODAY}-draft-{number}.json").write_text(
+        json.dumps(details, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
 def create():
     import photos
     from design import render
-    from writer import SkipPost, full_caption, write_post
+    from writer import TOTAL, SkipPost, full_caption, write_post
     if CFG["paused"] and os.environ.get("LIVE") == "true":     # previews still work
         return print("Paused in config.yaml")
     if FILE.exists():
@@ -31,10 +39,13 @@ def create():
     old = [json.loads(p.read_text(encoding="utf-8")) for p in old]
     topics = [p["topic"] for p in old]
     try:
-        post = write_post(CFG, TODAY, topics)
+        post = write_post(CFG, TODAY, topics, reject)
+        photo, post["photo"] = photos.find(CFG, post, {p["photo"]["id"] for p in old if p.get("photo")})
     except SkipPost as e:
         return print(f"::warning::No post today: {e}")
-    photo, post["photo"] = photos.find(CFG, post, {p["photo"]["id"] for p in old if p.get("photo")})
+    finally:
+        print(f"Total: {TOTAL['drafts']} drafts, {TOTAL['repairs']} repairs, {TOTAL['in']} tokens in, "
+              f"{TOTAL['out']} tokens out, {TOTAL['searches']} web searches")
     post["full_caption"] = full_caption(CFG, post)
     post["images"] = render(CFG, post, FOLDER, photo)
     post["instagram_id"] = None

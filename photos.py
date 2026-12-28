@@ -8,6 +8,8 @@ import anthropic
 import requests
 from PIL import Image, ImageOps
 
+from writer import count
+
 API = "https://pixabay.com/api/"
 AGENT = {"User-Agent": "cloudberry-autopilot"}
 CHOICE = {"type": "object", "additionalProperties": False, "required": ["choice"],
@@ -49,6 +51,7 @@ should be in the upper or middle part. Answer with the photo number, or 0 if non
     r = anthropic.Anthropic().messages.create(
         model=cfg["model"], max_tokens=4000, messages=[{"role": "user", "content": content}],
         output_config={"format": {"type": "json_schema", "schema": CHOICE}})
+    count(r)
     n = json.loads([b.text for b in r.content if b.type == "text"][-1])["choice"]
     return photos[n - 1] if 1 <= n <= len(photos) else None
 
