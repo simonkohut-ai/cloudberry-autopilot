@@ -71,7 +71,8 @@ class Instagram:
     def find(self, caption):
         """ID of a recent post with this caption, so a re-run never posts twice."""
         recent = self._call("GET", f"{self.user}/media", {"fields": "id,caption", "limit": 10})
-        same = lambda c: " ".join((c or "").split()) == " ".join(caption.split())
+        plain = lambda c: " ".join((c or "").replace("@", "").split())      # Instagram can leave out the @
+        same = lambda c: plain(c) == plain(caption)
         return next((m["id"] for m in recent["data"] if same(m.get("caption"))), None)
 
     def publish(self, urls, caption, alt_texts):

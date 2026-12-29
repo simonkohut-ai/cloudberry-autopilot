@@ -7,14 +7,24 @@ Planning happens in a separate Claude chat. You execute one task at a time and r
 
 ## Commands
 - Install: `python -m venv .venv`, activate it, `pip install -r requirements.txt`
-- Test: `python tests/test_flow.py` (offline, simulated Instagram and AI). Must pass before every commit.
+- Test: `python tests/test_flow.py` and `python tests/test_schedule.py` (offline, simulated Instagram and AI). They can
+  run at the same time. Both must pass before every commit.
 - News candidates: `python bot.py feeds` (free, no AI)
 - Instagram connection: `python bot.py check-instagram` or the workflow "Check Instagram" (read-only)
 - Local preview: `python bot.py create` (needs ANTHROPIC_API_KEY, costs a few cents)
 
 ## Rules
 - Never read, print, log, commit or ask for secret values. The user sets them with `gh secret set NAME`.
-- Never set `paused: false`, run the workflow with publish on, or run `bot.py publish` against the real
+- The user approved fully automatic daily posting on 2026-12-29, without review. The checks stay as strict as they are.
+- Schedule, Bratislava time: main run 05:17, backup 06:47, published at `publish_time`. `bot.py start` gives both runs
+  the same rule: work only if today has no finished result (`published`, `no story`, `monthly limit`) in
+  `posts/last-run.json`. A scheduled run before 05:00 is yesterday's, started late, and does nothing.
+- Never post twice in a day. If publishing failed, the next run publishes the same post, and `Instagram.publish` looks
+  for it on Instagram first. The workflow must check out `main`, not the commit that triggered it.
+- `posts/last-run.json` is public and holds results and costs: never put error texts or secrets in it.
+- A `problem` in that file makes the workflow fail, so GitHub e-mails the owner: crash, API credit or key, publishing,
+  monthly limit, two days without a post. One day without a story is only a warning.
+- If the bot is paused, never set `paused: false`. Never run the workflow with publish on, or run `bot.py publish` against the real
   Instagram unless the user asks for exactly that in this session.
 - Use only the official Instagram API. No password logins, scraping or browser automation.
 - Instagram API with Unified Login: `graph.facebook.com`, account ID from the repository variable `IG_USER_ID` (`/me` is
@@ -47,7 +57,8 @@ Planning happens in a separate Claude chat. You execute one task at a time and r
 - Every factual statement is in `claims` with its source. Corrections keep the sources unless the checker
   opened a page and it does not support the post. Code, not the model, writes the "Zdroje:" line.
 - No run may end without a logged reason. Every draft goes to `rejected/` before its check, approved ones too.
-- Limits per run: 2 stories or topics, 2 corrections each, and `max_cost_per_run_usd`; tips also
+- Limits per run: 2 stories or topics, 2 corrections each, and `max_cost_per_run_usd`. No run
+  starts if it could pass `max_cost_per_month_usd`; tips also
   `max_searches_per_run`. In news mode no AI call starts if it could pass the cost limit, and
   `reserve_usd` is kept for the photo steps. Keep `prices` current when
   a model changes. Never skip or shorten the fact-check to save money; without approval there is no post.

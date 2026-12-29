@@ -1,8 +1,10 @@
 name: Daily post
 
 on:
-  schedule:
-    - cron: "17 17 * * *"          # 17:17 every day
+  schedule:                          # bot.py start decides whether a run still has something to do
+    - cron: "17 5 * * *"             # main run, published at publish_time in config.yaml
+      timezone: "Europe/Bratislava"
+    - cron: "47 6 * * *"             # backup, in case the main run never started, crashed or could not publish
       timezone: "Europe/Bratislava"
   workflow_dispatch:
     inputs:
@@ -14,33 +16,45 @@ on:
 permissions:
   contents: write
 
-concurrency: daily-post
+concurrency: daily-post              # never two at once
 
 jobs:
   post:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 100             # includes the wait until publish_time
     env:
       LIVE: ${{ github.event_name == 'schedule' || inputs.publish }}
+      TRIGGER: ${{ github.event_name }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: main                  # the newest state, also when this run had to queue behind another
       - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
           cache: pip
       - run: pip install -r requirements.txt
 
+      - name: Is there anything to do today
+        run: |
+          git config user.name "autopilot"
+          git config user.email "autopilot@users.noreply.github.com"
+          python bot.py start
+
       - name: Research, write, check and draw
+        if: env.GO == 'true'
         run: python bot.py create
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
 
       - name: Keep a preview
+        if: env.GO == 'true'
         uses: actions/upload-artifact@v7
         with:
           name: preview
-          path: posts/*/
+          path: posts/${{ env.BOT_DATE }}*/
+          if-no-files-found: ignore
           retention-days: 7
 
       - name: Keep the rejected drafts
@@ -53,25 +67,35 @@ jobs:
           retention-days: 7
 
       - name: Put the images online
-        if: env.LIVE == 'true'
+        if: env.GO == 'true' && env.LIVE == 'true'
         run: |
-          git config user.name "autopilot"
-          git config user.email "autopilot@users.noreply.github.com"
           git add posts
           git diff --cached --quiet || git commit -m "Create daily post"
-          git push
+          git pull --rebase origin main
+          git push origin HEAD:main
           echo "IMAGE_BASE_URL=https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$(git rev-parse HEAD)" >> "$GITHUB_ENV"
 
+      - name: Wait until the publishing time
+        if: env.GO == 'true' && github.event_name == 'schedule'
+        run: |
+          python bot.py wait
+          git pull --rebase origin main      # so that a pause set in the meantime counts
+
       - name: Publish to Instagram
-        if: env.LIVE == 'true'
+        if: env.GO == 'true' && env.LIVE == 'true'
         run: python bot.py publish
         env:
           IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
           IG_USER_ID: ${{ vars.IG_USER_ID }}
 
-      - name: Remember what was posted
-        if: env.LIVE == 'true'
+      - name: Remember how it went
+        if: always() && env.GO == 'true' && env.LIVE == 'true'
         run: |
           git add posts
-          git diff --cached --quiet || git commit -m "Record published post"
-          git push
+          git diff --cached --quiet || git commit -m "Record the daily run"
+          git pull --rebase origin main
+          git push origin HEAD:main
+
+      - name: Tell the owner about problems
+        if: always() && env.GO == 'true' && env.LIVE == 'true'
+        run: python bot.py report

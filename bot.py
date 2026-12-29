@@ -1,8 +1,9 @@
-"""python bot.py create | feeds | publish | check-instagram"""
+"""python bot.py create | feeds | publish | check-instagram   (the workflow also uses: start | wait | report)"""
 import json
 import os
 import sys
-from datetime import datetime
+import time
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -18,13 +19,21 @@ def config(mode=None):
     return {**cfg, **cfg["modes"][cfg["mode"]]}
 
 
+def now():
+    return datetime.now(ZoneInfo(os.environ.get("BOT_TIMEZONE", "Europe/Bratislava")))
+
+
 CFG = config()
-TODAY = datetime.now(ZoneInfo(os.environ.get("BOT_TIMEZONE", "Europe/Bratislava"))).date().isoformat()
+TODAY = os.environ.get("BOT_DATE") or now().date().isoformat()      # one date for the whole run, also past midnight
 FOLDER = ROOT / "posts" / TODAY
 FILE = FOLDER / "post.json"
 TOPICS = yaml.safe_load((ROOT / "topics.yaml").read_text(encoding="utf-8"))
 TRIES = 2               # tips to try per run
 WARNING = "NESCHVALENE" # written across every slide of a sample that was not approved
+
+
+EARLIEST = "05:00"      # a scheduled run before this is yesterday's, started late by GitHub
+FINISHED = ("published", "no story", "monthly limit")       # a day with one of these results needs no other run
 
 
 def save(post):
@@ -37,6 +46,96 @@ def reject(name, details):
     folder.mkdir(exist_ok=True)
     (folder / f"{TODAY}-{name}.json").write_text(
         json.dumps(details, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+# --- live runs: what happened today, what it cost, and what the owner must hear of ---------------------
+
+def last_run():
+    file = ROOT / "posts" / "last-run.json"
+    return json.loads(file.read_text(encoding="utf-8")) if file.exists() else {}
+
+
+def run_id():
+    return f"{os.environ.get('GITHUB_RUN_ID', 'local')}-{os.environ.get('GITHUB_RUN_ATTEMPT', '1')}"
+
+
+def record(result, detail="", cost=0.0, problem=None):
+    """Save the result of a live run. A problem makes the workflow fail at the end, so GitHub sends an e-mail."""
+    if os.environ.get("LIVE") != "true":
+        return
+    old = last_run()
+    costs = dict(old.get("costs", {}))
+    costs[TODAY[:7]] = round(costs.get(TODAY[:7], 0) + cost, 4)
+    if old.get("run") == run_id():              # a later step of the same run keeps what an earlier one found
+        cost += old.get("cost", 0)
+        problem = "; ".join(p for p in (old.get("problem"), problem) if p) or None
+    (ROOT / "posts").mkdir(exist_ok=True)
+    (ROOT / "posts" / "last-run.json").write_text(json.dumps({
+        "date": TODAY, "result": result, "detail": detail, "problem": problem, "cost": round(cost, 4),
+        "started_by": os.environ.get("TRIGGER", "local"), "run": run_id(),
+        "saved_at": now().isoformat(timespec="seconds"), "costs": costs}, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def posted(day):
+    file = ROOT / "posts" / day / "post.json"
+    return file.exists() and bool(json.loads(file.read_text(encoding="utf-8")).get("instagram_id"))
+
+
+def no_post(reason):
+    """One day without a post is a warning, two in a row are a problem."""
+    print(f"::warning::No post today: {reason}")
+    yesterday = (date.fromisoformat(TODAY) - timedelta(days=1)).isoformat()
+    return None if posted(yesterday) else f"no post two days in a row ({yesterday} and {TODAY}): {reason}"
+
+
+def explain(error):
+    """A short reason for the owner. Other messages stay in the log only."""
+    text, name = str(error).lower(), type(error).__name__
+    if "credit balance" in text or "billing" in text:
+        return "the Claude API credit is used up"
+    if name in ("AuthenticationError", "PermissionDeniedError") or "api_key" in text:
+        return "the Claude API key does not work"
+    return f"the run crashed ({name})"
+
+
+def start():
+    """Decide whether this run has anything to do. Every scheduled run follows the same rule, so it does not
+    matter which of the two comes first or how late GitHub starts them."""
+    last, go = last_run(), True
+    if os.environ.get("TRIGGER") == "schedule":
+        if CFG["paused"]:
+            go = print("Paused in config.yaml")
+        elif now().strftime("%H:%M") < EARLIEST:
+            go = print("This is yesterday's run, started late. Today's runs come later.")
+        elif posted(TODAY) or (last.get("date") == TODAY and last.get("result") in FINISHED):
+            go = print(f"Nothing to do, today is finished: {last.get('result') if last.get('date') == TODAY else 'published'}")
+    with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as f:
+        f.write(f"BOT_DATE={TODAY}\nGO={'false' if go is None else 'true'}\n")
+
+
+def seconds_left(at):
+    """Seconds from this moment until publish_time today, 0 if it has passed. Correct on clock-change days too."""
+    hour, minute = map(int, CFG["publish_time"].split(":"))
+    y, m, d = map(int, TODAY.split("-"))
+    target = datetime(y, m, d, hour, minute, tzinfo=ZoneInfo("Europe/Bratislava"))
+    return max(0.0, (target.astimezone(timezone.utc) - at.astimezone(timezone.utc)).total_seconds())
+
+
+def wait():
+    """Hold a finished post until publish_time."""
+    if CFG["paused"] or not FILE.exists() or posted(TODAY):
+        return print("Nothing to wait for")
+    left = seconds_left(now())
+    print(f"Waiting {left / 60:.0f} minutes, until {CFG['publish_time']}" if left else "It is time to publish")
+    time.sleep(left)
+
+
+def report():
+    """Fail the workflow if this run found a problem."""
+    last = last_run()
+    if last.get("run") == run_id() and last.get("problem"):
+        print(f"::error::{last['problem']}")
+        sys.exit(1)
 
 
 def failed_topics():
@@ -89,21 +188,45 @@ def sample(used_photos):
 
 
 def create():
+    """Make today's post, and record how it went if this is a live run."""
     import photos
-    from design import render
-    from writer import DRAFTS, LOG, TOTAL, SkipPost, full_caption, print_totals, write_news, write_tip
+    from writer import TOTAL
     if CFG["paused"] and os.environ.get("LIVE") == "true":     # previews still work
         return print("Paused in config.yaml")
     if FILE.exists():
         return print("Today's post already exists")
+    spent = last_run().get("costs", {}).get(TODAY[:7], 0)
+    if spent + CFG["max_cost_per_run_usd"] > CFG["max_cost_per_month_usd"]:
+        problem = (f"the monthly limit is reached: ${spent:.2f} spent in {TODAY[:7]}, and one more run could pass "
+                   f"${CFG['max_cost_per_month_usd']:.2f}")
+        record("monthly limit", problem, problem=problem)
+        return print(f"::warning::No post today: {problem}")
     TOTAL.clear()
+    photos.PROBLEMS.clear()
+    try:
+        post, reason = make()
+    except Exception as e:
+        record("crashed", explain(e), TOTAL["cost"], explain(e))
+        raise
+    problem = "; ".join(dict.fromkeys(photos.PROBLEMS)) or None
+    if post:
+        record("created", post["topic"], TOTAL["cost"], problem)
+    else:
+        record("no story", reason, TOTAL["cost"], no_post(reason))
+
+
+def make():
+    """Return (post, None), or (None, why there is no post)."""
+    import photos
+    from design import render
+    from writer import DRAFTS, LOG, SkipPost, full_caption, print_totals, write_news, write_tip
     LOG.clear()
     DRAFTS.clear()
     old = sorted(ROOT.glob("posts/*/post.json"))
     old = [json.loads(p.read_text(encoding="utf-8")) for p in old]
     topics = next_topics({p["topic"] for p in old})
     if CFG["mode"] == "tips" and not topics:
-        return print("::warning::No post today: every topic in topics.yaml has been used. Add new ones.")
+        return None, "every topic in topics.yaml has been used. Add new ones."
     post, used_photos = None, {p["photo"]["id"] for p in old if p.get("photo")}
     try:
         post = (write_tip(CFG, TODAY, topics[:TRIES], reject, failed) if CFG["mode"] == "tips"
@@ -113,8 +236,9 @@ def create():
     except SkipPost as e:
         if post:                # approved, but the cost limit was reached at the photo
             reject("stopped", {"reason": str(e), "draft": post})
-        print(f"::warning::No post today: {e}")
-        return None if post else sample(used_photos)
+        else:
+            sample(used_photos)
+        return None, str(e)
     finally:
         print_totals()
     post["full_caption"] = full_caption(CFG, post)
@@ -123,6 +247,7 @@ def create():
     post["approved"] = True             # only here, after the fact-check
     save(post)
     print(f"Created: {post['topic']}\n\n{post['full_caption']}")
+    return post, None
 
 
 def feeds():
@@ -161,16 +286,22 @@ def publish():
         return print("Nothing to publish")
     post = json.loads(FILE.read_text(encoding="utf-8"))
     if post.get("approved") is not True or post.get("status") == WARNING:
+        record("publish failed", "not approved", problem="today's post was not approved, so it was not published")
         return print("::warning::Not published: this post was not approved")
     if post["instagram_id"]:
         return print("Already published today")
-    base = f"{os.environ['IMAGE_BASE_URL'].rstrip('/')}/posts/{TODAY}"
-    urls = [f"{base}/{n}.jpg" for n in range(1, post["images"] + 1)]
-    alts = [post["alt_text"], *(f"{s['title']}. {s['body']}" for s in post["slides"]), f"{post['closing']} {CFG['call_to_action']}"]
-    ig = instagram()
-    ig.check(CFG["instagram_username"])         # never post to another account
-    post["instagram_id"] = ig.publish(urls, post["full_caption"], alts)
+    try:
+        base = f"{os.environ['IMAGE_BASE_URL'].rstrip('/')}/posts/{TODAY}"
+        urls = [f"{base}/{n}.jpg" for n in range(1, post["images"] + 1)]
+        alts = [post["alt_text"], *(f"{s['title']}. {s['body']}" for s in post["slides"]), f"{post['closing']} {CFG['call_to_action']}"]
+        ig = instagram()
+        ig.check(CFG["instagram_username"])         # never post to another account
+        post["instagram_id"] = ig.publish(urls, post["full_caption"], alts)     # looks for the post there first
+    except Exception as e:
+        record("publish failed", type(e).__name__, problem="publishing to Instagram failed, see the error in the log")
+        raise
     save(post)
+    record("published", post["topic"])
     print("Published", post["instagram_id"])
 
 
@@ -194,7 +325,7 @@ def check_instagram():
 if __name__ == "__main__":
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")        # Slovak letters on Windows
-    actions = {"create": create, "feeds": feeds, "publish": publish, "check-instagram": check_instagram}
+    actions = {"start": start, "wait": wait, "report": report, "create": create, "feeds": feeds, "publish": publish, "check-instagram": check_instagram}
     if len(sys.argv) != 2 or sys.argv[1] not in actions:
         sys.exit(__doc__)
     actions[sys.argv[1]]()

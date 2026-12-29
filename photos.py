@@ -11,6 +11,7 @@ from PIL import Image, ImageOps
 from writer import SkipPost, check_estimate, count
 
 API = "https://pixabay.com/api/"
+PROBLEMS = []           # a key that stopped working: the post goes out, but the owner must hear of it
 AGENT = {"User-Agent": "cloudberry-autopilot"}
 CHOICE = {"type": "object", "additionalProperties": False, "required": ["choice"],
           "properties": {"choice": {"type": "integer"}}}
@@ -46,6 +47,8 @@ def _search(query, key, used):
     r = requests.get(API, headers=AGENT, timeout=60, params={
         "key": key, "q": query[:100], "image_type": "photo", "orientation": "vertical",
         "safesearch": "true", "min_height": 1280, "per_page": 20})
+    if r.status_code in (401, 403) or (r.status_code == 400 and "API key" in r.text):
+        PROBLEMS.append("the Pixabay API key does not work")
     r.raise_for_status()
     return [p for p in r.json()["hits"] if p["id"] not in used][:8]
 
@@ -96,7 +99,10 @@ guess age, origin, health or feelings. Correct grammar and diacritics. No introd
 def find(cfg, post, used):
     """Return (image, credit) or (None, None). A missing photo never stops the post."""
     key = os.environ.get("PIXABAY_API_KEY")
-    if not key or not cfg["cover_photo"]:
+    if not cfg["cover_photo"]:
+        return None, None
+    if not key:
+        PROBLEMS.append("the Pixabay API key is missing")
         return None, None
     try:
         for query in post["photo_searches"][:3]:

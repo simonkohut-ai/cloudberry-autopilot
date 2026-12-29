@@ -116,6 +116,8 @@ def verdict(*blocking, minor=(), pages=(A, B), failed=(), useless=(), **k):
 
 
 TIPS, NEWS = bot.config("tips"), bot.config("news")
+assert (NEWS["max_cost_per_run_usd"], NEWS["max_cost_per_month_usd"]) == (0.50, 12)
+NEWS["max_cost_per_run_usd"] = 0.30             # the amounts in the limit tests below are worked out for this
 bot.CFG = TIPS
 OK = verdict()
 MINOR = verdict(minor=["repeats itself"])
@@ -179,7 +181,7 @@ jpeg = io.BytesIO()
 Image.new("RGB", (400, 500), "#88aa77").save(jpeg, "JPEG")
 hits = [dict(id=i, user=f"Autor {i}", pageURL="https://pixabay.com/photos/x", webformatURL="https://pixabay.com/get/m.jpg",
              largeImageURL="https://pixabay.com/get/o.jpg") for i in (1, 2)]
-photos.requests = N(get=lambda url, **k: N(raise_for_status=lambda: None, content=jpeg.getvalue(),
+photos.requests = N(get=lambda url, **k: N(status_code=200, text="", raise_for_status=lambda: None, content=jpeg.getvalue(),
                                            json=lambda: {"hits": hits}))
 os.environ["PIXABAY_API_KEY"] = "test"
 
@@ -813,6 +815,7 @@ with tempfile.TemporaryDirectory() as tmp:
     with contextlib.redirect_stdout(printed):
         bot.check_instagram()
     assert len(calls) == before and saved["instagram_id"] in printed.getvalue() and saved["full_caption"] in printed.getvalue()
+    posts[0]["caption"] = posts[0]["caption"].replace("@", "")
     bot.save(dict(saved, instagram_id=None))        # as if the run had died before saving
     bot.publish()
     assert len(posts) == 1, "posted twice"

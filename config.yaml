@@ -1,6 +1,8 @@
 # Everything you normally change lives here.
 
-paused: true             # true = previews only, nothing is posted
+paused: false            # true = previews only, nothing is posted
+publish_time: "06:00"    # scheduled runs wait until then, Bratislava time; a late run publishes at once
+max_cost_per_month_usd: 12   # no run starts if it could pass this; counts live runs, not previews
 mode: news               # news = something recent, tips = the next topic from topics.yaml
 
 # Each mode has its own audience, tone, call to action and trusted websites.
@@ -16,7 +18,7 @@ modes:
     slides: [3, 4]       # fewest and most slides between the cover and the last one
     body_chars: 180      # longest text on a slide
     caption_chars: 500   # longest caption, without sources, disclosure and hashtags
-    max_cost_per_run_usd: 0.30   # no AI call starts if it could pass this
+    max_cost_per_run_usd: 0.50   # no AI call starts if it could pass this
     reserve_usd: 0.03    # part of the limit kept for the photo and its description
     min_articles: 15     # with fewer articles in 3 days, 7 days are used
     max_articles: 200    # titles shown to the AI, newest first

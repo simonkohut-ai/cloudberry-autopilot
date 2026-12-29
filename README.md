@@ -29,7 +29,8 @@ drawn there as slides marked NESCHVALENE, so you can see how it would look. Thos
 
 **Cost.** Each mode has its own `max_cost_per_run_usd`. In `news`, a call to the AI does not start if it could pass
 the limit, and `reserve_usd` is kept for the photo. In `tips`, the cost is only known after each call, so a run can end slightly above it; `max_searches_per_run`
-also applies. Costs are worked out from `prices` in `config.yaml`, so update them if Anthropic changes its prices.
+also applies. `max_cost_per_month_usd` is the limit for
+a calendar month: no run starts if it could pass it. Only live runs are counted, not previews. Costs are worked out from `prices` in `config.yaml`, so update them if Anthropic changes its prices.
 
 ## Setup
 
@@ -72,20 +73,37 @@ mode, the audience and the call to action. Use `brand/profile-picture.png` as th
 
 ## First run
 
-The bot ships paused: previews work, but nothing is posted.
-
-1. Actions > Check Instagram > Run workflow. It only reads: it shows the account name, how many posts Instagram
+1. Set `paused: true` in `config.yaml`. Previews still work, but nothing is posted.
+2. Actions > Check Instagram > Run workflow. It only reads: it shows the account name, how many posts Instagram
    still allows today and the newest post, and fails if the token belongs to another account.
-2. Actions > Daily post > Run workflow, with the box **off**. Download `preview` and look at it.
-3. Happy with it? Set `paused: false` in `config.yaml`. The daily schedule is live from that moment.
-   Run it again with the box **on**. This really posts.
+3. Actions > Daily post > Run workflow, with the box **off**. Download `preview` and look at it.
+4. Happy with it? Set `paused: false`. From then on the bot posts every day without asking you.
 
-After that it posts daily at about 17:17 Bratislava time. Change that in
-`.github/workflows/daily-post.yml`. GitHub can start late, or occasionally drop a run, when it is busy.
+## Every day
 
-## Stopping it
+| Time in Bratislava | What happens |
+|---|---|
+| 05:17 | Main run: writes and checks the post and puts the images online |
+| 06:00 | The post goes out (`publish_time` in `config.yaml`) |
+| 06:47 | Backup run: works only if the main run never started, crashed or could not publish |
 
-Set `paused: true` in `config.yaml`, or disable the workflow in the Actions tab.
+GitHub can start runs late, sometimes by hours. A late run publishes at once. A run that arrives after midnight does
+nothing, because the next day has its own runs. If GitHub starts neither run, there is no post and no e-mail that day.
+There is never more than one post a day. If no story passes the checks, there is none, and the backup does not try again.
+With the box **on**, *Run workflow* posts immediately, but only if nothing was posted that day.
+
+`posts/last-run.json` shows the date, result and cost of the last live run, and the cost of each month.
+
+**Problems.** The run fails, and GitHub e-mails you, when the run crashes, the API credit or a key stops working,
+publishing fails, the monthly limit is reached, or there was no post two days in a row. For this, *Actions* must be
+switched on under GitHub > Settings > Notifications > System, with e-mail. One day without a story is only a warning.
+
+## Pausing and stopping it
+
+- **Pause:** open `config.yaml` on GitHub, click the pencil, change `paused: false` to `paused: true` and commit. This
+  works until just before 06:00, even if today's post is already prepared. Set it back to `false` to continue.
+- **Stop completely:** Actions > Daily post > ... > Disable workflow.
+- A post that is already on Instagram has to be deleted in the Instagram app.
 
 ## Files
 
@@ -97,4 +115,5 @@ Set `paused: true` in `config.yaml`, or disable the workflow in the Actions tab.
 | `photos.py` | finds a cover photo; Claude picks and describes it |
 | `design.py`, `brand/`, `fonts/` | CloudBerry slides |
 | `instagram.py` | publishing, with Instagram's own AI label |
-| `bot.py` | ties it together |
+| `bot.py` | ties it together, decides whether a run has work, records results |
+| `posts/` | every post, and `last-run.json` |
