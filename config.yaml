@@ -1,6 +1,6 @@
 # Everything you normally change lives here.
 
-paused: true             # true = previews only, nothing is posted
+paused: false            # true = previews only, nothing is posted
 mode: news               # news = something recent, tips = the next topic from topics.yaml
 
 # Each mode has its own audience, tone, call to action and trusted websites.
