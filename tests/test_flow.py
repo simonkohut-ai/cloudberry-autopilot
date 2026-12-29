@@ -787,6 +787,7 @@ with tempfile.TemporaryDirectory() as tmp:
 
     printed, error = check()
     assert "cloudberry.digital" in printed and "48 of 50 posts left" in printed and not error
+    assert "No posts on the account yet" in printed
     _, error = check(IG_ACCESS_TOKEN="SECRET123")
     assert "Instagram check failed" in error and "Malformed" in error and "SECRET123" not in error
     for bad in ("", "SECRET 123", "SECRET\n123"):
@@ -808,6 +809,10 @@ with tempfile.TemporaryDirectory() as tmp:
     bot.publish()
     assert len(posts) == 1
     saved = json.loads(bot.FILE.read_text(encoding="utf-8"))
+    before, printed = len(calls), io.StringIO()
+    with contextlib.redirect_stdout(printed):
+        bot.check_instagram()
+    assert len(calls) == before and saved["instagram_id"] in printed.getvalue() and saved["full_caption"] in printed.getvalue()
     bot.save(dict(saved, instagram_id=None))        # as if the run had died before saving
     bot.publish()
     assert len(posts) == 1, "posted twice"

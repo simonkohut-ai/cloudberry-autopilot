@@ -175,13 +175,18 @@ def publish():
 
 
 def check_instagram():
-    """Read-only: show which account the token reaches and how many posts are left. Publishes nothing."""
+    """Read-only: show the account, how many posts are left and the newest post. Publishes nothing."""
     import requests
     try:
         ig = instagram()
         print("Connected to", ig.check(CFG["instagram_username"]))
         left, total = ig.remaining()
         print(f"{left} of {total} posts left in the last 24 hours")
+        post = ig.latest()
+        if not post:
+            return print("No posts on the account yet")
+        print(f"Latest post: {post['id']}, {post.get('media_type')}, {len(post.get('children', {}).get('data', []))} slides, "
+              f"{post.get('timestamp')}, AI label: {post['is_ai_generated']}\n{post.get('permalink')}\n{post.get('caption')}")
     except (RuntimeError, requests.RequestException) as e:
         sys.exit(f"Instagram check failed: {e}")
 

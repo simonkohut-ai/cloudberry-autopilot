@@ -74,8 +74,8 @@ mode, the audience and the call to action. Use `brand/profile-picture.png` as th
 
 The bot ships paused: previews work, but nothing is posted.
 
-1. Actions > Check Instagram > Run workflow. It only reads: it shows the account name and how many posts Instagram
-   still allows today, and fails if the token belongs to another account.
+1. Actions > Check Instagram > Run workflow. It only reads: it shows the account name, how many posts Instagram
+   still allows today and the newest post, and fails if the token belongs to another account.
 2. Actions > Daily post > Run workflow, with the box **off**. Download `preview` and look at it.
 3. Happy with it? Set `paused: false` in `config.yaml`. The daily schedule is live from that moment.
    Run it again with the box **on**. This really posts.

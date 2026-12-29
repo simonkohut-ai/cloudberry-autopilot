@@ -46,6 +46,18 @@ class Instagram:
         total = limit["config"]["quota_total"]
         return total - limit["quota_usage"], total
 
+    def latest(self):
+        """Read-only. Return the newest post, or None."""
+        newest = self._call("GET", f"{self.user}/media", {
+            "fields": "id,caption,permalink,timestamp,media_type,children{id}", "limit": 1})["data"]
+        if not newest:
+            return None
+        try:
+            label = self._call("GET", newest[0]["id"], {"fields": "is_ai_generated"}).get("is_ai_generated")
+        except RuntimeError as e:
+            label = str(e)
+        return {**newest[0], "is_ai_generated": label}
+
     def _wait(self, container):
         for _ in range(30):
             status = self._call("GET", container, {"fields": "status_code"})["status_code"]
