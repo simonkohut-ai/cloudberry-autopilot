@@ -12,19 +12,25 @@ on:
         description: "Really post to Instagram (off = preview only)"
         type: boolean
         default: false
+      daily:
+        description: "Start today's automatic run, exactly like the schedule (for cron-job.org)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
 
-concurrency: daily-post              # never two at once
+concurrency:
+  group: daily-post                  # never two at once
+  queue: max                         # the others wait in line and are not cancelled
 
 jobs:
   post:
     runs-on: ubuntu-latest
     timeout-minutes: 100             # includes the wait until publish_time
     env:
-      LIVE: ${{ github.event_name == 'schedule' || inputs.publish }}
-      TRIGGER: ${{ github.event_name }}
+      LIVE: ${{ github.event_name == 'schedule' || inputs.publish || inputs.daily }}
+      TRIGGER: ${{ inputs.daily && 'external' || github.event_name }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -76,7 +82,7 @@ jobs:
           echo "IMAGE_BASE_URL=https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$(git rev-parse HEAD)" >> "$GITHUB_ENV"
 
       - name: Wait until the publishing time
-        if: env.GO == 'true' && github.event_name == 'schedule'
+        if: env.GO == 'true' && (github.event_name == 'schedule' || inputs.daily)
         run: |
           python bot.py wait
           git pull --rebase origin main      # so that a pause set in the meantime counts

@@ -16,9 +16,9 @@ Planning happens in a separate Claude chat. You execute one task at a time and r
 ## Rules
 - Never read, print, log, commit or ask for secret values. The user sets them with `gh secret set NAME`.
 - The user approved fully automatic daily posting on 2026-12-29, without review. The checks stay as strict as they are.
-- Schedule, Bratislava time: main run 05:17, backup 06:47, published at `publish_time`. `bot.py start` gives both runs
-  the same rule: work only if today has no finished result (`published`, `no story`, `monthly limit`) in
-  `posts/last-run.json`. A scheduled run before 05:00 is yesterday's, started late, and does nothing.
+- Daily runs, Bratislava time: cron-job.org starts the workflow with `daily=true`; GitHub's own schedules at 05:17 and
+  06:47 are the backup. Published at `publish_time`. `bot.py start` gives all of them the same rule: work only if today has no finished result (`published`, `no story`, `monthly limit`) in
+  `posts/last-run.json`. A daily run before 05:00 is yesterday's, started late, and does nothing.
 - Never post twice in a day. If publishing failed, the next run publishes the same post, and `Instagram.publish` looks
   for it on Instagram first. The workflow must check out `main`, not the commit that triggered it.
 - `posts/last-run.json` is public and holds results and costs: never put error texts or secrets in it.

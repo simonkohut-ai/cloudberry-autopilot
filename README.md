@@ -83,12 +83,13 @@ mode, the audience and the call to action. Use `brand/profile-picture.png` as th
 
 | Time in Bratislava | What happens |
 |---|---|
-| 05:17 | Main run: writes and checks the post and puts the images online |
+| 05:17 | First run: writes and checks the post and puts the images online |
 | 06:00 | The post goes out (`publish_time` in `config.yaml`) |
-| 06:47 | Backup run: works only if the main run never started, crashed or could not publish |
+| 06:47 | Backup run: works only if there was no run yet, or it crashed or could not publish |
 
-GitHub can start runs late, sometimes by hours. A late run publishes at once. A run that arrives after midnight does
-nothing, because the next day has its own runs. If GitHub starts neither run, there is no post and no e-mail that day.
+GitHub can start runs late, sometimes by hours, so an outside service starts the day as well (next section). All these
+runs wait in one line and follow the same rule: if today is finished, they do nothing. A late run publishes at once. A run that arrives after midnight does
+nothing, because the next day has its own runs. If no run starts at all, there is no post and no e-mail that day.
 There is never more than one post a day. If no story passes the checks, there is none, and the backup does not try again.
 With the box **on**, *Run workflow* posts immediately, but only if nothing was posted that day.
 
@@ -97,6 +98,27 @@ With the box **on**, *Run workflow* posts immediately, but only if nothing was p
 **Problems.** The run fails, and GitHub e-mails you, when the run crashes, the API credit or a key stops working,
 publishing fails, the monthly limit is reached, or there was no post two days in a row. For this, *Actions* must be
 switched on under GitHub > Settings > Notifications > System, with e-mail. One day without a story is only a warning.
+
+## Starting it on time with cron-job.org
+
+1. On GitHub: Settings > Developer settings > Fine-grained tokens. Allow only this repository, with only the repository
+   permission *Actions: read and write*. This token can also start a run that posts, so keep it secret, and note
+   when it expires: after that only GitHub's own, less punctual schedule is left.
+2. At cron-job.org, create a job for **05:20 every day, time zone Europe/Bratislava**. A start before 05:00 does nothing.
+
+| Setting | Value |
+|---|---|
+| URL | `https://api.github.com/repos/simonkohut-ai/cloudberry-autopilot/actions/workflows/daily-post.yml/dispatches` |
+| Method | `POST` |
+| Header `Accept` | `application/vnd.github+json` |
+| Header `Authorization` | `Bearer ` and the token |
+| Header `X-GitHub-Api-Version` | `2026-03-10` |
+| Header `Content-Type` | `application/json` |
+| Body | `{"ref":"main","inputs":{"daily":"true"}}` |
+
+3. Switch on cron-job.org's e-mail for failed jobs. Any answer starting with 2 means that GitHub accepted the start.
+
+In *Run workflow* on GitHub, the box *daily* does the same: a real run for today that waits until 06:00.
 
 ## Pausing and stopping it
 

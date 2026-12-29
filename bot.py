@@ -32,7 +32,8 @@ TRIES = 2               # tips to try per run
 WARNING = "NESCHVALENE" # written across every slide of a sample that was not approved
 
 
-EARLIEST = "05:00"      # a scheduled run before this is yesterday's, started late by GitHub
+DAILY = ("schedule", "external")         # started by GitHub, or by cron-job.org with daily=true
+EARLIEST = "05:00"      # a daily run before this is yesterday's, started late by GitHub
 FINISHED = ("published", "no story", "monthly limit")       # a day with one of these results needs no other run
 
 
@@ -99,14 +100,14 @@ def explain(error):
 
 
 def start():
-    """Decide whether this run has anything to do. Every scheduled run follows the same rule, so it does not
-    matter which of the two comes first or how late GitHub starts them."""
+    """Decide whether this run has anything to do. Every daily run follows the same rule, so it does not
+    matter which one comes first, how many there are or how late they start."""
     last, go = last_run(), True
-    if os.environ.get("TRIGGER") == "schedule":
+    if os.environ.get("TRIGGER") in DAILY:
         if CFG["paused"]:
             go = print("Paused in config.yaml")
         elif now().strftime("%H:%M") < EARLIEST:
-            go = print("This is yesterday's run, started late. Today's runs come later.")
+            go = print(f"Before {EARLIEST} this counts as yesterday's run, started late. Today's runs come later.")
         elif posted(TODAY) or (last.get("date") == TODAY and last.get("result") in FINISHED):
             go = print(f"Nothing to do, today is finished: {last.get('result') if last.get('date') == TODAY else 'published'}")
     with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as f:

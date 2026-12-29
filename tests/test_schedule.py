@@ -1,6 +1,7 @@
 """Offline tests of the daily schedule: main and backup run, waiting, costs, alerts. No AI and no Instagram."""
 import contextlib
 import io
+import itertools
 import json
 import os
 import sys
@@ -83,7 +84,7 @@ def run(day, clock, trigger="schedule", stop_before=None, live=True, **problems)
         values = dict(line.split("=") for line in env.read_text().split())
         assert values["BOT_DATE"] == day
         if values["GO"] == "true":
-            for step in (bot.create, *([bot.wait] if trigger == "schedule" else []), *([bot.publish] if live else [])):
+            for step in (bot.create, *([bot.wait] if trigger in bot.DAILY else []), *([bot.publish] if live else [])):
                 if step.__name__ == stop_before:
                     return False, printed.getvalue()        # the computer died: nothing more is saved
                 try:
@@ -123,12 +124,18 @@ flow = yaml.safe_load((Path(bot.__file__).parent / ".github/workflows/daily-post
 assert flow[True]["schedule"] == [{"cron": "17 5 * * *", "timezone": "Europe/Bratislava"},
                                   {"cron": "47 6 * * *", "timezone": "Europe/Bratislava"}]
 steps = {s.get("name"): s for s in flow["jobs"]["post"]["steps"]}
-assert flow["concurrency"] == "daily-post" and flow["jobs"]["post"]["timeout-minutes"] >= 90
+assert flow["concurrency"] == {"group": "daily-post", "queue": "max"}, "one at a time, and nobody loses the place in line"
+assert flow["jobs"]["post"]["timeout-minutes"] >= 90
 assert flow["jobs"]["post"]["steps"][0]["with"]["ref"] == "main", "a queued run must see what the run before it did"
 order = list(steps)
 assert (order.index("Put the images online") < order.index("Wait until the publishing time")
         < order.index("Publish to Instagram") < order.index("Remember how it went") < order.index("Tell the owner about problems"))
-assert "schedule" in steps["Wait until the publishing time"]["if"]
+assert steps["Wait until the publishing time"]["if"] == "env.GO == 'true' && (github.event_name == 'schedule' || inputs.daily)"
+inputs = flow[True]["workflow_dispatch"]["inputs"]
+assert all(inputs[name]["type"] == "boolean" and inputs[name]["default"] is False for name in ("publish", "daily")) and len(inputs) == 2
+assert flow["jobs"]["post"]["env"] == {
+    "LIVE": "${{ github.event_name == 'schedule' || inputs.publish || inputs.daily }}",
+    "TRIGGER": "${{ inputs.daily && 'external' || github.event_name }}"}
 for name in ("Put the images online", "Publish to Instagram", "Remember how it went", "Tell the owner about problems"):
     assert "env.LIVE == 'true'" in steps[name]["if"] and "env.GO == 'true'" in steps[name]["if"]
 for name in ("Remember how it went", "Tell the owner about problems"):
@@ -168,6 +175,54 @@ with fresh():
     assert ok and "yesterday's run" in out and not instagram and not world.get("writes")
     ok, _ = run(D2, "05:17", trigger="workflow_dispatch")
     assert ok and len(instagram) == 1 and not slept, "manual runs do not wait"
+
+# --- started from outside with daily=true: the same rules as the schedule ---
+with fresh():
+    ok, _ = run(D, "05:20", trigger="external")
+    assert ok and instagram == [f"Topic {D}"] and slept == [40 * 60] and last()["started_by"] == "external"
+    for clock, trigger in (("06:01", "external"), ("06:47", "schedule"), ("13:37", "schedule"), ("23:59", "external")):
+        ok, out = run(D, clock, trigger=trigger)
+        assert ok and "today is finished" in out and not world.get("writes") and not slept and len(instagram) == 1
+    ok, out = run(D2, "01:37", trigger="schedule")
+    assert ok and "yesterday's run" in out and len(instagram) == 1
+with fresh(paused=True):
+    ok, out = run(D, "05:20", trigger="external")
+    assert ok and "Paused" in out and not instagram and not world.get("writes")
+with fresh():
+    ok, _ = run(D, "09:12", trigger="external")
+    assert ok and slept == [0] and len(instagram) == 1, "a late start publishes at once"
+# Every order of the three starters, after every way the first one can end: one post, or none after "no story".
+for order in itertools.permutations(("external", "schedule", "schedule")):
+    for problem in ({}, {"no story": True}, {"ai": RuntimeError()}, {"instagram": "down"}, {"instagram": "posted, but error"},
+                    {"stop_before": "create"}, {"stop_before": "publish"}):
+        with fresh():
+            run(D, "05:17", trigger=order[0], **problem)
+            run(D, "06:47", trigger=order[1])
+            quiet = not world.get("writes")
+            run(D, "13:37", trigger=order[2])
+            assert len(instagram) == (0 if "no story" in problem else 1), (order, problem)
+            assert not world.get("writes") and (quiet or "ai" in problem or problem.get("stop_before") == "create")
+# Overlap: should another run ever publish while this one waits, the state read after the wait stops the second post.
+with fresh():
+    original = bot.wait
+
+    def overtaken():
+        bot.save(dict(json.loads(bot.FILE.read_text(encoding="utf-8")), instagram_id="other run"))
+        instagram.append("from the other run")
+    bot.wait = overtaken
+    ok, out = run(D, "05:20", trigger="external")
+    bot.wait = original
+    assert ok and "Already published today" in out and instagram == ["from the other run"]
+# Today, 29 December 2026, already has its post in the repository.
+with fresh():
+    real = Path(bot.__file__).parent / "posts" / "2026-12-29" / "post.json"
+    today = bot.ROOT / "posts" / "2026-12-29" / "post.json"
+    today.parent.mkdir()
+    today.write_bytes(real.read_bytes())
+    for clock in ("16:00", "17:17", "23:59"):
+        ok, out = run("2026-12-29", clock, trigger="external")
+        assert ok and "today is finished" in out and not world.get("writes") and not instagram
+    assert today.read_bytes() == real.read_bytes() and not (bot.ROOT / "posts" / "last-run.json").exists()
 
 # --- no story: a warning, no second run. Two days in a row: a problem ---
 with fresh():
