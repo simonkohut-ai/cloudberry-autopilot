@@ -1,0 +1,182 @@
+{
+  "topic": "Packeta hlási možný únik kontaktných údajov niektorých zákazníkov zo systému dodávateľa, ktorý slúžil na pomoc s výdajnými boxmi.",
+  "cover_title": "Packeta: údaje časti zákazníkov mohli uniknúť",
+  "cover_subtitle": "Daj si pozor na falošné správy o zásielkach",
+  "slides": [
+    {
+      "title": "Čo sa stalo",
+      "body": "Packeta zistila 26. decembra incident v systéme svojho dodávateľa. Zneužitý prístup zablokovala. Heslá, platobné údaje ani adresy bydliska tam podľa nej neboli."
+    },
+    {
+      "title": "Koho sa to týka",
+      "body": "Časti ľudí, ktorí žiadali o pomoc s boxom. Uniknúť mohlo meno, telefón, e-mail a číslo zásielky. Český web Lupa.cz uvádza, že ide asi o 0,1 % zásielok."
+    },
+    {
+      "title": "Čo to znamená pre teba",
+      "body": "Podvod s tvojím menom či číslom zásielky môže vyzerať uveriteľne. Neklikaj na odkazy v nečakaných správach o doplatku, vrátení peňazí či doručení."
+    },
+    {
+      "title": "Ako si to overíš",
+      "body": "Zásielku skontroluj v appke alebo na webe Packety. Pozri si celú adresu odosielateľa."
+    }
+  ],
+  "closing": "Nečakaná správa o balíku? Na odkaz neklikaj a zásielku si over v appke.",
+  "caption": "Čakáš balík? Packeta varuje pred podvodníkmi, ktorí by mohli uniknuté údaje zneužiť. Firma uvádza, že dotknutých zákazníkov priamo kontaktovala, incident oznámila úradom a s dodávateľom ho vyšetruje. Náš tip: nedôveruj správe len preto, že v nej sedí tvoje meno. A heslá, údaje z karty ani overovacie kódy nikomu neposielaj.",
+  "hashtags": [
+    "#Packeta",
+    "#únikúdajov",
+    "#podvodnésprávy",
+    "#onlinebezpečnosť",
+    "#zásielky"
+  ],
+  "photo_searches": [
+    "person checking phone next to parcel locker",
+    "woman reading text message holding delivery package",
+    "hands holding smartphone near cardboard parcel"
+  ],
+  "sources": [
+    {
+      "publisher": "Lupa.cz",
+      "url": "https://www.lupa.cz/aktuality/zasilkovna-hlasi-unik-zakaznickych-udaju-podvodnici-mohou-znat-jmena-e-maily-i-telefony/?utm_source=rss&utm_medium=text&utm_campaign=rss",
+      "official": false
+    },
+    {
+      "publisher": "SvetAndroida.cz",
+      "url": "https://www.svetandroida.cz/zasilkovna-unik-osobnich-udaju-prosinec-2026/",
+      "official": false
+    },
+    {
+      "publisher": "Živé.sk",
+      "url": "https://zive.aktuality.sk/clanok/pGlWJWb/packeta-varuje-klientov-hackeri-sa-mohli-dostat-k-vasim-datam/",
+      "official": false
+    }
+  ],
+  "claims": [
+    {
+      "claim": "Packeta zistila 26. decembra bezpečnostný incident v systéme svojho dodávateľa.",
+      "source_url": "https://www.lupa.cz/aktuality/zasilkovna-hlasi-unik-zakaznickych-udaju-podvodnici-mohou-znat-jmena-e-maily-i-telefony/?utm_source=rss&utm_medium=text&utm_campaign=rss"
+    },
+    {
+      "claim": "Išlo o neoprávnený prístup do systému dodávateľa, pri ktorom mohli uniknúť údaje časti zákazníkov.",
+      "source_url": "https://www.svetandroida.cz/zasilkovna-unik-osobnich-udaju-prosinec-2026/"
+    },
+    {
+      "claim": "Išlo o incident u dodávateľa, pri ktorom mohli uniknúť údaje časti zákazníkov.",
+      "source_url": "https://zive.aktuality.sk/clanok/pGlWJWb/packeta-varuje-klientov-hackeri-sa-mohli-dostat-k-vasim-datam/"
+    },
+    {
+      "claim": "Packeta zneužitý prístup zablokovala.",
+      "source_url": "https://www.lupa.cz/aktuality/zasilkovna-hlasi-unik-zakaznickych-udaju-podvodnici-mohou-znat-jmena-e-maily-i-telefony/?utm_source=rss&utm_medium=text&utm_campaign=rss"
+    },
+    {
+      "claim": "Packeta zneužitý prístup zablokovala.",
+      "source_url": "https://zive.aktuality.sk/clanok/pGlWJWb/packeta-varuje-klientov-hackeri-sa-mohli-dostat-k-vasim-datam/"
+    },
+    {
+      "claim": "Podľa Packety systém neobsahoval heslá, platobné údaje ani adresy bydliska.",
+      "source_url": "https://zive.aktuality.sk/clanok/pGlWJWb/packeta-varuje-klientov-hackeri-sa-mohli-dostat-k-vasim-datam/"
+    },
+    {
+      "claim": "Podľa Packety systém neobsahoval heslá, platobné údaje ani adresy bydliska.",
+      "source_url": "https://www.lupa.cz/aktuality/zasilkovna-hlasi-unik-zakaznickych-udaju-podvodnici-mohou-znat-jmena-e-maily-i-telefony/?utm_source=rss&utm_medium=text&utm_campaign=rss"
+    },
+    {
+      "claim": "Dotknutý systém sa používal na žiadosti zákazníkov o pomoc s výdajnými boxmi.",
+      "source_url": "https://zive.aktuality.sk/clanok/pGlWJWb/packeta-varuje-klientov-hackeri-sa-mohli-dostat-k-vasim-datam/"
+    },
+    {
+      "claim": "Dotknutý systém sa používal na žiadosti zákazníkov o pomoc s výdajnými boxmi.",
+      "source_url": "https://www.svetandroida.cz/zasilkovna-unik-osobnich-udaju-prosinec-2026/"
+    },
+    {
+      "claim": "Uniknúť mohlo meno, telefónne číslo, e-mail a číslo zásielky niektorých zákazníkov.",
+      "source_url": "https://zive.aktuality.sk/clanok/pGlWJWb/packeta-varuje-klientov-hackeri-sa-mohli-dostat-k-vasim-datam/"
+    },
+    {
+      "claim": "Uniknúť mohlo meno, telefónne číslo, e-mail a číslo zásielky niektorých zákazníkov.",
+      "source_url": "https://www.lupa.cz/aktuality/zasilkovna-hlasi-unik-zakaznickych-udaju-podvodnici-mohou-znat-jmena-e-maily-i-telefony/?utm_source=rss&utm_medium=text&utm_campaign=rss"
+    },
+    {
+      "claim": "Český web Lupa.cz uvádza, že únik sa týka približne 0,1 % zásielok.",
+      "source_url": "https://www.lupa.cz/aktuality/zasilkovna-hlasi-unik-zakaznickych-udaju-podvodnici-mohou-znat-jmena-e-maily-i-telefony/?utm_source=rss&utm_medium=text&utm_campaign=rss"
+    },
+    {
+      "claim": "Skutočné meno alebo číslo zásielky môže falošnej správe dodať dôveryhodnosť.",
+      "source_url": "https://zive.aktuality.sk/clanok/pGlWJWb/packeta-varuje-klientov-hackeri-sa-mohli-dostat-k-vasim-datam/"
+    },
+    {
+      "claim": "Packeta odporúča neklikať na odkazy v nečakaných správach o doplatku, vrátení peňazí alebo doručení.",
+      "source_url": "https://zive.aktuality.sk/clanok/pGlWJWb/packeta-varuje-klientov-hackeri-sa-mohli-dostat-k-vasim-datam/"
+    },
+    {
+      "claim": "Packeta odporúča neklikať na odkazy v nečakaných správach o doplatku, vrátení peňazí alebo doručení.",
+      "source_url": "https://www.svetandroida.cz/zasilkovna-unik-osobnich-udaju-prosinec-2026/"
+    },
+    {
+      "claim": "Zásielky sa dajú overiť v mobilnej aplikácii alebo na webe spoločnosti.",
+      "source_url": "https://zive.aktuality.sk/clanok/pGlWJWb/packeta-varuje-klientov-hackeri-sa-mohli-dostat-k-vasim-datam/"
+    },
+    {
+      "claim": "Zákazníci by si mali skontrolovať celú e-mailovú adresu odosielateľa.",
+      "source_url": "https://zive.aktuality.sk/clanok/pGlWJWb/packeta-varuje-klientov-hackeri-sa-mohli-dostat-k-vasim-datam/"
+    },
+    {
+      "claim": "Packeta varuje pred podvodníkmi, ktorí by mohli uniknuté údaje zneužiť.",
+      "source_url": "https://www.svetandroida.cz/zasilkovna-unik-osobnich-udaju-prosinec-2026/"
+    },
+    {
+      "claim": "Packeta varuje pred podvodníkmi, ktorí by mohli uniknuté údaje zneužiť.",
+      "source_url": "https://www.lupa.cz/aktuality/zasilkovna-hlasi-unik-zakaznickych-udaju-podvodnici-mohou-znat-jmena-e-maily-i-telefony/?utm_source=rss&utm_medium=text&utm_campaign=rss"
+    },
+    {
+      "claim": "Firma uvádza, že dotknutých zákazníkov priamo kontaktovala, incident oznámila úradom a s dodávateľom ho vyšetruje.",
+      "source_url": "https://www.svetandroida.cz/zasilkovna-unik-osobnich-udaju-prosinec-2026/"
+    },
+    {
+      "claim": "Firma uvádza, že dotknutých zákazníkov kontaktovala, incident oznámila úradom a s dodávateľom ho vyšetruje.",
+      "source_url": "https://www.lupa.cz/aktuality/zasilkovna-hlasi-unik-zakaznickych-udaju-podvodnici-mohou-znat-jmena-e-maily-i-telefony/?utm_source=rss&utm_medium=text&utm_campaign=rss"
+    }
+  ],
+  "photo": {
+    "id": 9608635,
+    "photographer": "Surprising_Media",
+    "url": "https://pixabay.com/photos/woman-young-girl-tourist-casual-9608635/"
+  },
+  "alt_text": "Žena v slnečných okuliaroch a tmavomodrej mikine pozerá do mobilu na dlažbe pri kamennom zábradlí a moste v pozadí, s nadpisom: Packeta: údaje časti zákazníkov mohli uniknúť.",
+  "full_caption": "Čakáš balík? Packeta varuje pred podvodníkmi, ktorí by mohli uniknuté údaje zneužiť. Firma uvádza, že dotknutých zákazníkov priamo kontaktovala, incident oznámila úradom a s dodávateľom ho vyšetruje. Náš tip: nedôveruj správe len preto, že v nej sedí tvoje meno. A heslá, údaje z karty ani overovacie kódy nikomu neposielaj.\n\nZdroje: Lupa.cz, SvetAndroida.cz, Živé.sk\n\nVytvorené s pomocou AI. Zdroje sú uvedené vyššie.\n\nFoto: Surprising_Media / Pixabay\n\n#Packeta #únikúdajov #podvodnésprávy #onlinebezpečnosť #zásielky",
+  "images": 6,
+  "instagram_id": null,
+  "approved": true,
+  "manual_correction": {
+    "date": "2026-12-28",
+    "note": "Wording corrected and reviewed by hand by the account owner after the automatic fact-check. The new sentences were compared with the source articles. No new AI fact-check was run.",
+    "changes": [
+      {
+        "where": "slides[0].body",
+        "old": "Packeta zistila 26. decembra incident v systéme u dodávateľa.",
+        "new": "Packeta zistila 26. decembra incident v systéme svojho dodávateľa."
+      },
+      {
+        "where": "slides[1].body",
+        "old": "Podľa Packety ide asi o 0,1 % zásielok.",
+        "new": "Český web Lupa.cz uvádza, že ide asi o 0,1 % zásielok."
+      },
+      {
+        "where": "caption",
+        "old": "Náš tip: never správe len preto, že v nej sedí tvoje meno.",
+        "new": "Náš tip: nedôveruj správe len preto, že v nej sedí tvoje meno."
+      }
+    ],
+    "original": "run 52328446082",
+    "images_approved": true,
+    "approval": {
+      "date": "2026-12-28",
+      "by": "account owner",
+      "note": "Approved the six images and the caption as they are.",
+      "publish": {
+        "date": "2026-12-29",
+        "note": "Approved the six images and the caption again and asked to publish exactly this post."
+      }
+    }
+  }
+}
