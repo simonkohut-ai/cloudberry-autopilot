@@ -1,0 +1,117 @@
+{
+  "topic": "Od januára 2027 sa v EÚ zvyšuje minimálny objem roamingových dát, ktorý musia mobilní operátori poskytnúť bez príplatku.",
+  "cover_title": "Od januára stúpne minimum dát v roamingu v EÚ",
+  "cover_subtitle": "Pri niektorých paušáloch pribudnú gigabajty za rovnakú cenu a bez príplatku.",
+  "slides": [
+    {
+      "title": "Čo je nové",
+      "body": "Od 1. januára 2027 ti operátor musí v EÚ poskytnúť vyššie minimum dát bez príplatku. Ak sa cena paušálu nezmení, toto minimum stúpne najmenej o desatinu."
+    },
+    {
+      "title": "Koho sa to týka",
+      "body": "Najmä neobmedzených a niektorých ďalších paušálov. Nie každý si polepší: ak už teraz dostávaš dosť dát nad rámec minima alebo celý domáci balík, nemusí sa nič zmeniť."
+    },
+    {
+      "title": "Čo to znamená pre teba",
+      "body": "Príklad: pri paušále za 50 eur s DPH stúpne minimum v EÚ z približne 73,9 na 81,3 GB."
+    },
+    {
+      "title": "Keď limit minieš",
+      "body": "Od januára bude príplatok za ďalší gigabajt najviac 1,23 eura s DPH. A keď minieš 80 % limitu, operátor ťa musí upozorniť."
+    }
+  ],
+  "closing": "Náš tip: pred cestou si v aplikácii operátora skontroluj, koľko dát máš v EÚ.",
+  "caption": "Chystáš sa na lyže či na dovolenku v EÚ? Od 1. januára 2027 stúpa minimum dát v roamingu, teda pri používaní mobilu v zahraničí. Gigabajty navyše však nepribudnú každému. A pozor, vo Švajčiarsku, Turecku ani v Srbsku európske roamingové pravidlá automaticky neplatia.",
+  "hashtags": [
+    "#roaming",
+    "#mobilnédáta",
+    "#EÚ",
+    "#cestovanie",
+    "#paušál"
+  ],
+  "photo_searches": [
+    "skier using smartphone on mountain slope",
+    "tourist using phone on street in Europe",
+    "traveler checking smartphone at train station"
+  ],
+  "sources": [
+    {
+      "publisher": "MojAndroid",
+      "url": "https://www.mojandroid.sk/roaming-v-eu-od-januara-2027/",
+      "official": false
+    },
+    {
+      "publisher": "mobilenet.cz",
+      "url": "https://mobilenet.cz/clanky/od-ledna-vice-dat-v-eu-za-stejne-penize-kolik-gb-navic-ziskate-55871",
+      "official": false
+    }
+  ],
+  "claims": [
+    {
+      "claim": "Od 1. januára 2027 sa zvyšuje minimálny objem roamingových dát v EÚ, ktorý musí operátor poskytnúť bez príplatku.",
+      "source_url": "https://www.mojandroid.sk/roaming-v-eu-od-januara-2027/"
+    },
+    {
+      "claim": "Od 1. januára 2027 sa zvyšuje minimálny objem roamingových dát v EÚ, ktorý možno využiť bez príplatku.",
+      "source_url": "https://mobilenet.cz/clanky/od-ledna-vice-dat-v-eu-za-stejne-penize-kolik-gb-navic-ziskate-55871"
+    },
+    {
+      "claim": "Pri nezmenenej cene paušálu stúpne minimálny limit najmenej o desatinu.",
+      "source_url": "https://www.mojandroid.sk/roaming-v-eu-od-januara-2027/"
+    },
+    {
+      "claim": "Pri nezmenenej cene paušálu stúpne minimálny limit o desatinu.",
+      "source_url": "https://mobilenet.cz/clanky/od-ledna-vice-dat-v-eu-za-stejne-penize-kolik-gb-navic-ziskate-55871"
+    },
+    {
+      "claim": "Pri niektorých paušáloch pribudnú gigabajty za rovnakú cenu a bez príplatku.",
+      "source_url": "https://www.mojandroid.sk/roaming-v-eu-od-januara-2027/"
+    },
+    {
+      "claim": "Pri niektorých paušáloch pribudnú gigabajty za rovnakú cenu a bez príplatku.",
+      "source_url": "https://mobilenet.cz/clanky/od-ledna-vice-dat-v-eu-za-stejne-penize-kolik-gb-navic-ziskate-55871"
+    },
+    {
+      "claim": "Zmena sa týka najmä neobmedzených a niektorých ďalších paušálov.",
+      "source_url": "https://www.mojandroid.sk/roaming-v-eu-od-januara-2027/"
+    },
+    {
+      "claim": "Zmena sa týka neobmedzených a niektorých lacných tarifov s obmedzenými dátami.",
+      "source_url": "https://mobilenet.cz/clanky/od-ledna-vice-dat-v-eu-za-stejne-penize-kolik-gb-navic-ziskate-55871"
+    },
+    {
+      "claim": "Kto už dnes môže v EÚ minúť celý domáci balík, nemusí získať nič navyše.",
+      "source_url": "https://www.mojandroid.sk/roaming-v-eu-od-januara-2027/"
+    },
+    {
+      "claim": "Ak operátor už teraz poskytuje viac dát, než musí, ďalšie navýšenie nemusí byť potrebné.",
+      "source_url": "https://mobilenet.cz/clanky/od-ledna-vice-dat-v-eu-za-stejne-penize-kolik-gb-navic-ziskate-55871"
+    },
+    {
+      "claim": "Pri paušále za 50 eur s DPH stúpne minimum v EÚ z približne 73,9 na 81,3 GB.",
+      "source_url": "https://www.mojandroid.sk/roaming-v-eu-od-januara-2027/"
+    },
+    {
+      "claim": "Od januára 2027 bude príplatok za gigabajt nad roamingový limit najviac 1,23 eura s DPH.",
+      "source_url": "https://www.mojandroid.sk/roaming-v-eu-od-januara-2027/"
+    },
+    {
+      "claim": "Operátor musí zákazníka upozorniť po vyčerpaní 80 % dátového limitu.",
+      "source_url": "https://www.mojandroid.sk/roaming-v-eu-od-januara-2027/"
+    },
+    {
+      "claim": "Vo Švajčiarsku, Turecku ani v Srbsku európske roamingové pravidlá automaticky neplatia.",
+      "source_url": "https://www.mojandroid.sk/roaming-v-eu-od-januara-2027/"
+    }
+  ],
+  "photo": {
+    "id": 7276658,
+    "photographer": "sharkolot",
+    "url": "https://pixabay.com/photos/asian-woman-fashion-museum-art-7276658/"
+  },
+  "alt_text": "Žena stojí medzi palmami a zelenými rastlinami, pozerá do mobilu a má na sebe béžové sako, biele široké nohavice a čierne topánky, s nadpisom: Od januára stúpne minimum dát v roamingu v EÚ.",
+  "full_caption": "Chystáš sa na lyže či na dovolenku v EÚ? Od 1. januára 2027 stúpa minimum dát v roamingu, teda pri používaní mobilu v zahraničí. Gigabajty navyše však nepribudnú každému. A pozor, vo Švajčiarsku, Turecku ani v Srbsku európske roamingové pravidlá automaticky neplatia.\n\nZdroje: MojAndroid, mobilenet.cz\n\nVytvorené s pomocou AI. Zdroje sú uvedené vyššie.\n\nFoto: sharkolot / Pixabay\n\n#roaming #mobilnédáta #EÚ #cestovanie #paušál",
+  "images": 6,
+  "instagram_id": null,
+  "approved": true
+}

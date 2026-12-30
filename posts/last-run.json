@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-30",
+  "result": "created",
+  "detail": "Od januára 2027 sa v EÚ zvyšuje minimálny objem roamingových dát, ktorý musia mobilní operátori poskytnúť bez príplatku.",
+  "problem": null,
+  "cost": 0.1185,
+  "started_by": "external",
+  "run": "52679463030-1",
+  "saved_at": "2026-12-30T05:32:56+01:00",
+  "costs": {
+    "2026-12": 0.1185
+  }
+}
