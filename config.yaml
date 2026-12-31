@@ -19,7 +19,7 @@ modes:
     body_chars: 180      # longest text on a slide
     caption_chars: 500   # longest caption, without sources, disclosure and hashtags
     max_cost_per_run_usd: 0.50   # no AI call starts if it could pass this
-    reserve_usd: 0.03    # part of the limit kept for the photo and its description
+    reserve_usd: 0.06    # part of the limit kept for the photo and its description
     min_articles: 15     # with fewer articles in 3 days, 7 days are used
     max_articles: 200    # titles shown to the AI, newest first
     # A post needs one official article, or articles from two different media sites. Test with: python bot.py feeds
@@ -77,11 +77,12 @@ avoid: >-
 
 hashtags: 5              # at most this many
 cover_photo: true        # false = plain CloudBerry covers
+max_cost_photo_usd: 0.03 # most that writer_model may cost per post when it chooses the photo
 logo_opacity: 0.92       # logo on photos: 1 = solid white, lower = more see-through
 disclosure: "Vytvorené s pomocou AI. Zdroje sú uvedené vyššie."
 
-writer_model: "claude-sonnet-5-6"   # writing, repairs and corrections
-checker_model: "claude-haiku-5-5"   # choice of news, fact-check, photo choice and alt text
+writer_model: "claude-sonnet-5-6"   # writing, repairs, corrections and the final photo choice
+checker_model: "claude-haiku-5-5"   # choice of news, fact-check, first look at photos and alt text
 
 # US dollars per million tokens, and per single web search. Used for the cost limit.
 # Checked 2026-12-28 at platform.claude.com/docs/en/about-claude/pricing

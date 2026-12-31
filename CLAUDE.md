@@ -7,7 +7,8 @@ Planning happens in a separate Claude chat. You execute one task at a time and r
 
 ## Commands
 - Install: `python -m venv .venv`, activate it, `pip install -r requirements.txt`
-- Test: `tests/test_flow.py`, `tests/test_schedule.py` and `tests/test_instagram.py` (offline, simulated Instagram and
+- Test: `tests/test_flow.py`, `tests/test_schedule.py`, `tests/test_instagram.py` and
+  `tests/test_photos.py` (offline, simulated Instagram and
   AI). They can run at the same time. All must pass before every commit.
 - News candidates: `python bot.py feeds` (free, no AI)
 - Instagram connection: `python bot.py check-instagram` or the workflow "Check Instagram" (read-only)
@@ -69,8 +70,11 @@ Planning happens in a separate Claude chat. You execute one task at a time and r
 - Alt text is written after the cover is chosen, from the real photo, and never identifies a person.
 - Do not weaken the source check, fact-check, duplicate check or AI disclosure to make something pass.
 - Do not commit local previews in `posts/<date>/`; the workflow would treat them as that day's post.
-- Cover photos come only from the Pixabay API, with the photographer credited in the caption. If none
-  fits, the plain brand cover is used. On photos the logo is the transparent white version.
+- Cover photos come only from the Pixabay API, with the photographer credited in the caption. Up to 3 searches with
+  12 candidates each: `checker_model` sorts them out, `writer_model` scores the best 3 and decides, for at most
+  `max_cost_photo_usd` per post. Code refuses readable text, unrelated subjects and scores below 4 of 5. The photo
+  must make sense next to the headline alone. `post.json` keeps `score` and `reason`. If none fits, the plain brand
+  cover is used; never lower the bar to get a photo. On photos the logo is the transparent white version.
 - Keep it small: no database, server, framework or new dependency without asking.
 - On slides, numbers stay with their units and one-letter words with the next word (`units` in `design.py`).
 - Settings go in `config.yaml`. Brand: do not alter files in `brand/`, the fonts or the colors.

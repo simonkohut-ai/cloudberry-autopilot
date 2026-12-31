@@ -117,7 +117,8 @@ def verdict(*blocking, minor=(), pages=(A, B), failed=(), useless=(), **k):
 
 TIPS, NEWS = bot.config("tips"), bot.config("news")
 assert (NEWS["max_cost_per_run_usd"], NEWS["max_cost_per_month_usd"]) == (0.50, 12)
-NEWS["max_cost_per_run_usd"] = 0.30             # the amounts in the limit tests below are worked out for this
+assert NEWS["reserve_usd"] == 0.06
+NEWS["max_cost_per_run_usd"], NEWS["reserve_usd"] = 0.30, 0.03             # the amounts in the limit tests below are worked out for this
 bot.CFG = TIPS
 OK = verdict()
 MINOR = verdict(minor=["repeats itself"])
@@ -638,8 +639,18 @@ assert photos.alt_text(bot.CFG, good, None) == f"Titulná grafika CloudBerry s n
 replies[:] = []
 assert good["cover_title"] in photos.alt_text(bot.CFG, good, Image.new("RGB", (9, 9)))
 
+def scored(*scores, **k):
+    return turn({"photos": [dict(number=n, shows="x", readable_text=False, unrelated=False, reason=f"Reason {n}", score=score)
+                            for n, score in enumerate(scores, 1)]}, **k)
+
+
+def chosen(n):
+    """Of the two photos found, only photo n is good enough, and the writer model confirms it."""
+    return [scored(*(5 if i == n else 1 for i in (1, 2))), scored(4)]
+
+
 SEEN = turn({"description": "Mechanik s telefónom v dielni."})
-replies[:] = [turn(found, stop="pause_turn"), turn(invented), turn(found, good), OK, turn({"choice": 2}), SEEN]
+replies[:] = [turn(found, stop="pause_turn"), turn(invented), turn(found, good), OK, *chosen(2), SEEN]
 asked.clear()
 with tempfile.TemporaryDirectory() as tmp:
     bot.ROOT = Path(tmp)
@@ -652,11 +663,13 @@ with tempfile.TemporaryDirectory() as tmp:
     os.environ["LIVE"] = "false"
     bot.create()
     assert not replies, "the invented source should have forced a second topic"
-    assert "description" in str(asked[-1]["output_config"]) and "choice" in str(asked[-2]["output_config"])
+    assert "description" in str(asked[-1]["output_config"]) and "score" in str(asked[-2]["output_config"])
+    assert (asked[-3]["model"], asked[-2]["model"]) == (CHECKER, WRITER)
     assert asked[-1]["model"] == CHECKER and asked[-1]["messages"][0]["content"][0]["type"] == "image"
     draft = json.loads(bot.FILE.read_text(encoding="utf-8"))
     assert draft["topic"] == bot.TOPICS[1] and not bot.failed_topics(), "a preview must not reorder topics"
-    assert draft["photo"]["id"] == 2 and "Foto: Autor 2 / Pixabay" in draft["full_caption"]
+    assert draft["photo"]["id"] == 2 and (draft["photo"]["score"], draft["photo"]["reason"]) == (4, "Reason 1")
+    assert "Foto: Autor 2 / Pixabay" in draft["full_caption"]
     assert draft["alt_text"] == f"Mechanik s telefónom v dielni, s nadpisom: {good['cover_title']}."
     assert "fake.com" in (bot.ROOT / "rejected" / f"{bot.TODAY}-topic-1-draft-1.json").read_text(encoding="utf-8")
     bot.publish()
@@ -680,7 +693,7 @@ with tempfile.TemporaryDirectory() as tmp:
     stamped, original = [], design.stamp
     design.stamp = lambda img, text: (stamped.append(text), original(img, text))
     shutil.rmtree(folder.parent, ignore_errors=True)
-    replies[:] = [*unapproved, turn({"choice": 1}), SEEN]
+    replies[:] = [*unapproved, *chosen(1), SEEN]
     bot.create()
     drawn = json.loads((folder / "sample.json").read_text(encoding="utf-8"))
     assert not replies and drawn["closing"] == "Lepší.", "the draft with the fewest faults is used"
@@ -741,7 +754,7 @@ with tempfile.TemporaryDirectory() as tmp:
     # News mode works from start to finish, does not need topics, and shows its own call to action.
     bot.CFG = dict(NEWS, paused=False)
     reset()
-    replies[:] = [pick(story(A1, B1)), turn(about(A1, B1)), judge(), turn({"choice": 1}), SEEN]
+    replies[:] = [pick(story(A1, B1)), turn(about(A1, B1)), judge(), *chosen(1), SEEN]
     bot.create()
     made = json.loads(bot.FILE.read_text(encoding="utf-8"))
     assert not replies and "Zdroje: Médium A, Médium B\n\nVytvorené s pomocou AI" in made["full_caption"]
@@ -758,7 +771,7 @@ with tempfile.TemporaryDirectory() as tmp:
     assert "Google (official)  Google spustil novinku" in printed.getvalue()
     assert "Druhá správa" in printed.getvalue() and "readable, 30" in printed.getvalue()
     bot.FILE.unlink()
-    replies[:] = [pick(story(G1)), turn(about(G1)), judge(), turn({"choice": 1}, searches=100)]     # too expensive at the photo step
+    replies[:] = [pick(story(G1)), turn(about(G1)), judge(), scored(5, 1, searches=100)]     # too expensive at the photo step
     bot.create()
     stopped = json.loads((bot.ROOT / "rejected" / f"{bot.TODAY}-stopped.json").read_text(encoding="utf-8"))
     assert not replies and not bot.FILE.exists() and "cost limit" in stopped["reason"] and stopped["draft"]["claims"]

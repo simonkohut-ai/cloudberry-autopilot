@@ -27,6 +27,11 @@ logged. All drafts and the reasons are kept for 7 days as `rejected-drafts` on t
 Actions tab. The log lists every article or page that was read. If a preview approves nothing, the best draft is also
 drawn there as slides marked NESCHVALENE, so you can see how it would look. Those can never be published.
 
+**Cover photo.** The bot looks at up to 12 Pixabay photos per search and scores them from 1 to 5. It uses only a 4 or 5
+that makes sense next to the headline alone, without any readable text or brand logo. Otherwise it tries the next
+search, three at most, and then the plain CloudBerry cover. The score and the reason are in `post.json`, and the log
+shows them for every photo. `max_cost_photo_usd` limits what the final choice may cost.
+
 **Cost.** Each mode has its own `max_cost_per_run_usd`. In `news`, a call to the AI does not start if it could pass
 the limit, and `reserve_usd` is kept for the photo. In `tips`, the cost is only known after each call, so a run can end slightly above it; `max_searches_per_run`
 also applies. `max_cost_per_month_usd` is the limit for
@@ -139,7 +144,7 @@ In *Run workflow* on GitHub, the box *daily* does the same: a real run for today
 | `topics.yaml` | the tips, in posting order |
 | `config.yaml` | your settings |
 | `writer.py` | research, writing, fact-check, corrections |
-| `photos.py` | finds a cover photo; Claude picks and describes it |
+| `photos.py` | finds a cover photo; Claude scores, picks and describes it |
 | `design.py`, `brand/`, `fonts/` | CloudBerry slides |
 | `instagram.py` | publishing, with Instagram's own AI label |
 | `bot.py` | ties it together, decides whether a run has work, records results |

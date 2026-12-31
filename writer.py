@@ -221,7 +221,9 @@ FORMAT = """FORMAT
 - caption: no hashtags and no list of sources, they are added automatically.
 - hashtags: at most {hashtags}, relevant ones, with correct diacritics.
 - photo_searches: 3 short English stock-photo searches for a cover photo, most specific first.
-  Describe a visible everyday scene, for example "woman using phone on tram", not an abstract idea.
+  2 to 5 plain words each, naming what the headline is about as a visible everyday scene, for example
+  "woman using phone on tram" or "parcel locker". Someone who sees only the headline must understand the photo.
+  No abstract ideas, no brands, and nothing whose point is text on a screen or sign.
 - Plain text only: no emoji and no markdown. Headlines in sentence case, specific and true, no clickbait.
 - Write naturally, the way a native speaker would, with correct grammar and diacritics.
 - """ + WORDING + "\n"
