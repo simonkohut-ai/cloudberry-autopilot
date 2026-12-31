@@ -1,12 +1,12 @@
 {
   "date": "2026-12-31",
-  "result": "created",
-  "detail": "O2 na prelome rokov dočasne obmedzí niektoré služby pre plánovanú úpravu systémov.",
-  "problem": null,
+  "result": "publish failed",
+  "detail": "RuntimeError",
+  "problem": "publishing to Instagram failed, see the error in the log",
   "cost": 0.0641,
   "started_by": "external",
   "run": "52901778252-1",
-  "saved_at": "2026-12-31T05:32:07+01:00",
+  "saved_at": "2026-12-31T06:00:18+01:00",
   "costs": {
     "2026-12": 0.1826
   }
