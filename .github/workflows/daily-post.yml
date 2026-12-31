@@ -27,7 +27,7 @@ concurrency:
 jobs:
   post:
     runs-on: ubuntu-latest
-    timeout-minutes: 100             # includes the wait until publish_time
+    timeout-minutes: 120             # includes the wait until publish_time and repeated tries
     env:
       LIVE: ${{ github.event_name == 'schedule' || inputs.publish || inputs.daily }}
       TRIGGER: ${{ inputs.daily && 'external' || github.event_name }}

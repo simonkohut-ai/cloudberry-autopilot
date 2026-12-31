@@ -17,6 +17,7 @@ sys.path.insert(0, str(Path(__file__).parents[1]))
 os.environ.update(LIVE="true", TRIGGER="schedule", IMAGE_BASE_URL="https://example.com/sha")
 import bot
 import design
+import instagram as api
 import photos
 import writer
 
@@ -26,12 +27,16 @@ world = {}                                      # what goes wrong in the simulat
 
 
 class FakeInstagram:
+    carousel = None
+
     def check(self, username):
         assert username == "cloudberry.digital"
 
     def publish(self, urls, caption, alts):
         if caption in instagram:                # the real class looks there first too, see test_flow.py
             return f"ID{instagram.index(caption)}"
+        if world.get("errors"):
+            raise world["errors"].pop(0)
         if world.get("instagram") == "down":
             raise RuntimeError("Instagram said no")
         instagram.append(caption)
@@ -59,6 +64,7 @@ writer.write_news, writer.full_caption, design.render = write_news, lambda cfg, 
 photos.alt_text = lambda *a: "alt"
 real_find, photos.find = photos.find, lambda *a: (None, None)
 bot.instagram, bot.time = FakeInstagram, N(sleep=slept.append)
+api.time = N(sleep=slept.append, monotonic=lambda: 0)
 
 
 def at(day, clock):
@@ -125,7 +131,7 @@ assert flow[True]["schedule"] == [{"cron": "17 5 * * *", "timezone": "Europe/Bra
                                   {"cron": "47 6 * * *", "timezone": "Europe/Bratislava"}]
 steps = {s.get("name"): s for s in flow["jobs"]["post"]["steps"]}
 assert flow["concurrency"] == {"group": "daily-post", "queue": "max"}, "one at a time, and nobody loses the place in line"
-assert flow["jobs"]["post"]["timeout-minutes"] >= 90
+assert flow["jobs"]["post"]["timeout-minutes"] >= 115
 assert flow["jobs"]["post"]["steps"][0]["with"]["ref"] == "main", "a queued run must see what the run before it did"
 order = list(steps)
 assert (order.index("Put the images online") < order.index("Wait until the publishing time")
@@ -262,6 +268,26 @@ for failure in ("down", "posted, but error"):
         ok, _ = run(D, "06:47")
         assert ok and instagram == [f"Topic {D}"] and not world.get("writes"), "the same post, exactly once"
         assert last()["result"] == "published" and last()["costs"] == {"2027-01": 0.2} and bot.posted(D)
+
+# --- Meta's error is in the record and in the alert, and a temporary one does not cost the day ---
+def meta(temporary):
+    return api.InstagramError("POST ID/media", "Fatal: Create media fail", 400, -1, 2207032, temporary)
+
+
+with fresh():
+    ok, out = run(D, "06:00", errors=[meta(True), meta(True)])
+    assert ok and len(instagram) == 1 and slept == [0, 30, 90] and out.count("::warning::Try") == 2 and "::error::" not in out
+    assert last()["result"] == "published" and last()["instagram_error"] is None and last()["problem"] is None
+for temporary, tries in ((True, 5), (False, 1)):
+    with fresh():
+        ok, out = run(D, "06:00", errors=[meta(temporary) for _ in range(9)])
+        assert not ok and len(world["errors"]) == 9 - tries and not instagram and last()["result"] == "publish failed"
+        assert last()["instagram_error"] == {"call": "POST ID/media", "status": 400, "code": -1, "subcode": 2207032,
+                                             "message": "Fatal: Create media fail", "temporary": temporary, "tries": tries}
+        assert f"::error::publishing to Instagram failed after {tries} tr" in out
+        assert "(HTTP 400, code -1, subcode 2207032): Fatal: Create media fail" in out
+        ok, _ = run(D, "06:47")
+        assert ok and len(instagram) == 1 and not world.get("writes") and last()["instagram_error"] is None
 
 # --- monthly limit ---
 with fresh():

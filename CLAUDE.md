@@ -7,8 +7,8 @@ Planning happens in a separate Claude chat. You execute one task at a time and r
 
 ## Commands
 - Install: `python -m venv .venv`, activate it, `pip install -r requirements.txt`
-- Test: `python tests/test_flow.py` and `python tests/test_schedule.py` (offline, simulated Instagram and AI). They can
-  run at the same time. Both must pass before every commit.
+- Test: `tests/test_flow.py`, `tests/test_schedule.py` and `tests/test_instagram.py` (offline, simulated Instagram and
+  AI). They can run at the same time. All must pass before every commit.
 - News candidates: `python bot.py feeds` (free, no AI)
 - Instagram connection: `python bot.py check-instagram` or the workflow "Check Instagram" (read-only)
 - Local preview: `python bot.py create` (needs ANTHROPIC_API_KEY, costs a few cents)
@@ -21,7 +21,11 @@ Planning happens in a separate Claude chat. You execute one task at a time and r
   `posts/last-run.json`. A daily run before 05:00 is yesterday's, started late, and does nothing.
 - Never post twice in a day. If publishing failed, the next run publishes the same post, and `Instagram.publish` looks
   for it on Instagram first. The workflow must check out `main`, not the commit that triggered it.
-- `posts/last-run.json` is public and holds results and costs: never put error texts or secrets in it.
+- Only temporary Instagram errors are repeated, 4 times over 10 minutes (`WAITS` and the lists in `instagram.py`, from
+  Meta's documentation). Never repeat token, permission or content errors. Never repeat `media_publish` without first
+  looking for the post and at the status of its container, which `post.json` keeps for the next run.
+- `posts/last-run.json` is public. From errors it holds only Meta's status, code and message, cleaned by
+  `Instagram._clean`. Never put other error texts or secrets in it.
 - A `problem` in that file makes the workflow fail, so GitHub e-mails the owner: crash, API credit or key, publishing,
   monthly limit, two days without a post. One day without a story is only a warning.
 - If the bot is paused, never set `paused: false`. Never run the workflow with publish on, or run `bot.py publish` against the real

@@ -60,7 +60,7 @@ def run_id():
     return f"{os.environ.get('GITHUB_RUN_ID', 'local')}-{os.environ.get('GITHUB_RUN_ATTEMPT', '1')}"
 
 
-def record(result, detail="", cost=0.0, problem=None):
+def record(result, detail="", cost=0.0, problem=None, error=None):
     """Save the result of a live run. A problem makes the workflow fail at the end, so GitHub sends an e-mail."""
     if os.environ.get("LIVE") != "true":
         return
@@ -72,7 +72,7 @@ def record(result, detail="", cost=0.0, problem=None):
         problem = "; ".join(p for p in (old.get("problem"), problem) if p) or None
     (ROOT / "posts").mkdir(exist_ok=True)
     (ROOT / "posts" / "last-run.json").write_text(json.dumps({
-        "date": TODAY, "result": result, "detail": detail, "problem": problem, "cost": round(cost, 4),
+        "date": TODAY, "result": result, "detail": detail, "problem": problem, "instagram_error": error, "cost": round(cost, 4),
         "started_by": os.environ.get("TRIGGER", "local"), "run": run_id(),
         "saved_at": now().isoformat(timespec="seconds"), "costs": costs}, ensure_ascii=False, indent=2), encoding="utf-8")
 
@@ -291,16 +291,28 @@ def publish():
         return print("::warning::Not published: this post was not approved")
     if post["instagram_id"]:
         return print("Already published today")
+    from instagram import retry
+    ig = None
     try:
         base = f"{os.environ['IMAGE_BASE_URL'].rstrip('/')}/posts/{TODAY}"
         urls = [f"{base}/{n}.jpg" for n in range(1, post["images"] + 1)]
         alts = [post["alt_text"], *(f"{s['title']}. {s['body']}" for s in post["slides"]), f"{post['closing']} {CFG['call_to_action']}"]
         ig = instagram()
-        ig.check(CFG["instagram_username"])         # never post to another account
-        post["instagram_id"] = ig.publish(urls, post["full_caption"], alts)     # looks for the post there first
+        ig.carousel = post.get("container")         # sent by an earlier run that did not finish
+
+        def step():
+            ig.check(CFG["instagram_username"])     # never post to another account
+            return ig.publish(urls, post["full_caption"], alts)     # looks for the post there first
+        post["instagram_id"] = retry(step)
     except Exception as e:
-        record("publish failed", type(e).__name__, problem="publishing to Instagram failed, see the error in the log")
+        error, tries = getattr(e, "saved", None), getattr(e, "tries", 1)
+        problem = f"publishing to Instagram failed after {tries} {'try' if tries == 1 else 'tries'}: "
+        record("publish failed", type(e).__name__, error=error and {**error, "temporary": e.temporary, "tries": tries},
+               problem=problem + (str(e) if error else "see the error in the log"))
+        if ig and ig.carousel:
+            save({**post, "container": ig.carousel})
         raise
+    post.pop("container", None)
     save(post)
     record("published", post["topic"])
     print("Published", post["instagram_id"])

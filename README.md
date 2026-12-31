@@ -95,6 +95,11 @@ With the box **on**, *Run workflow* posts immediately, but only if nothing was p
 
 `posts/last-run.json` shows the date, result and cost of the last live run, and the cost of each month.
 
+**When Instagram has a problem.** After a temporary error (no answer, a fault on Meta's side, a rate limit, an image it
+could not download) the bot tries again up to 4 times over about 10 minutes, so the post can come out a little after
+06:00. It always looks for the post on Instagram first. Errors about the token, permissions or content are not repeated,
+because they need you. Meta's error is saved in `posts/last-run.json` and shown at the top of the failed run.
+
 **Problems.** The run fails, and GitHub e-mails you, when the run crashes, the API credit or a key stops working,
 publishing fails, the monthly limit is reached, or there was no post two days in a row. For this, *Actions* must be
 switched on under GitHub > Settings > Notifications > System, with e-mail. One day without a story is only a warning.
