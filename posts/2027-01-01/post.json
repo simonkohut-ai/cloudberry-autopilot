@@ -1,0 +1,107 @@
+{
+  "topic": "Google odstráni z telefónov Pixel 10 a Pixel 11 funkciu Fotografický asistent.",
+  "cover_title": "Google zruší Fotografického asistenta v Pixeloch 10 a 11",
+  "cover_subtitle": "Pomocník, ktorý ti radí pri fotení, skončí 31. januára 2027.",
+  "slides": [
+    {
+      "title": "Čo sa mení",
+      "body": "Google oznámil, že Fotografický asistent (Camera Coach) skončí. Využíva umelú inteligenciu Gemini a radí, ako fotiť lepšie."
+    },
+    {
+      "title": "Koho sa to týka",
+      "body": "Majiteľov telefónov Pixel 10 a Pixel 11. Funkcia zmizne automaticky, nemusíš nič nastavovať. O fotky a videá, ktoré už máš v telefóne, neprídeš."
+    },
+    {
+      "title": "Prečo končí",
+      "body": "Google pre web 9to5Google uviedol, že túto funkciu ľudia využívali málo. Chce sa sústrediť na iné funkcie fotoaparátu, ktoré majitelia Pixelov používajú častejšie."
+    },
+    {
+      "title": "Čo ti ostane",
+      "body": "Rady k foteniu nájdeš aj naďalej v aplikácii Môj Pixel a pod otáznikom vo fotoaparáte. Urobiť rovnejší záber ti pomôže mriežka z nastavení."
+    }
+  ],
+  "closing": "Náš tip: ak ťa asistent láka, vyskúšaj ho ešte v januári.",
+  "caption": "Tvoj Pixel ti radí, ako komponovať záber? Už len do konca januára. Google oznámil, že Fotografického asistenta z telefónov Pixel 10 a 11 odstráni 31. januára 2027. Dovtedy ho môžeš vyskúšať, potrebuješ na to internet a zadný fotoaparát. Bude ti chýbať?",
+  "hashtags": [
+    "#GooglePixel",
+    "#fotenie",
+    "#smartfóny",
+    "#technológie",
+    "#umeláinteligencia"
+  ],
+  "photo_searches": [
+    "person taking photo with smartphone",
+    "friends posing for phone photo",
+    "hands holding smartphone camera outdoors"
+  ],
+  "sources": [
+    {
+      "publisher": "MojAndroid",
+      "url": "https://www.mojandroid.sk/google-pixel-10-a-11-pridu-o-ai-poradcu-pri-foteni-malo-sa-pouzival/",
+      "official": false
+    },
+    {
+      "publisher": "TOUCHIT",
+      "url": "https://touchit.sk/pixel-camera-coach-konci/959962/",
+      "official": false
+    }
+  ],
+  "claims": [
+    {
+      "claim": "Google odstráni Fotografického asistenta (Camera Coach) z telefónov Pixel 10 a Pixel 11 dňa 31. januára 2027.",
+      "source_url": "https://www.mojandroid.sk/google-pixel-10-a-11-pridu-o-ai-poradcu-pri-foteni-malo-sa-pouzival/"
+    },
+    {
+      "claim": "Google odstráni Fotografického asistenta (Camera Coach) z telefónov Pixel 10 a Pixel 11 dňa 31. januára 2027.",
+      "source_url": "https://touchit.sk/pixel-camera-coach-konci/959962/"
+    },
+    {
+      "claim": "Google oznámil ukončenie funkcie.",
+      "source_url": "https://touchit.sk/pixel-camera-coach-konci/959962/"
+    },
+    {
+      "claim": "Fotografický asistent využíva umelú inteligenciu Gemini a dáva tipy na lepšie fotenie.",
+      "source_url": "https://touchit.sk/pixel-camera-coach-konci/959962/"
+    },
+    {
+      "claim": "Asistent radí ešte pred stlačením spúšte, napríklad s kompozíciou záberu.",
+      "source_url": "https://www.mojandroid.sk/google-pixel-10-a-11-pridu-o-ai-poradcu-pri-foteni-malo-sa-pouzival/"
+    },
+    {
+      "claim": "Funkcia zmizne automaticky, netreba nič nastavovať a používatelia neprídu o fotky ani videá v telefóne.",
+      "source_url": "https://www.mojandroid.sk/google-pixel-10-a-11-pridu-o-ai-poradcu-pri-foteni-malo-sa-pouzival/"
+    },
+    {
+      "claim": "Google pre web 9to5Google uviedol, že funkciu ľudia využívali málo a chce sa sústrediť na iné, častejšie používané funkcie fotoaparátu.",
+      "source_url": "https://www.mojandroid.sk/google-pixel-10-a-11-pridu-o-ai-poradcu-pri-foteni-malo-sa-pouzival/"
+    },
+    {
+      "claim": "Google pre web 9to5Google uviedol, že funkciu ľudia využívali málo a chce sa sústrediť na iné, častejšie používané funkcie fotoaparátu.",
+      "source_url": "https://touchit.sk/pixel-camera-coach-konci/959962/"
+    },
+    {
+      "claim": "Rady k foteniu ostanú v aplikácii Môj Pixel a pod ikonou otáznika vo fotoaparáte.",
+      "source_url": "https://www.mojandroid.sk/google-pixel-10-a-11-pridu-o-ai-poradcu-pri-foteni-malo-sa-pouzival/"
+    },
+    {
+      "claim": "Záber sa dá vyrovnať pomocou mriežky, ktorá sa zapína v nastaveniach.",
+      "source_url": "https://www.mojandroid.sk/google-pixel-10-a-11-pridu-o-ai-poradcu-pri-foteni-malo-sa-pouzival/"
+    },
+    {
+      "claim": "Funkciu možno do jej ukončenia vyskúšať, vyžaduje internetové pripojenie a zadný fotoaparát.",
+      "source_url": "https://www.mojandroid.sk/google-pixel-10-a-11-pridu-o-ai-poradcu-pri-foteni-malo-sa-pouzival/"
+    }
+  ],
+  "photo": {
+    "id": 7953087,
+    "photographer": "MAILAI",
+    "url": "https://pixabay.com/photos/woman-smile-photographer-7953087/",
+    "score": 4,
+    "reason": "Warm, clear phone photography, which links at once to a photo assistant."
+  },
+  "alt_text": "Blondínka v béžovom kabáte drepí na kamennej lavičke v parku a fotografuje sa mobilným telefónom pred kríkom s červenkastými listami, s nadpisom: Google zruší Fotografického asistenta v Pixeloch 10 a 11.",
+  "full_caption": "Tvoj Pixel ti radí, ako komponovať záber? Už len do konca januára. Google oznámil, že Fotografického asistenta z telefónov Pixel 10 a 11 odstráni 31. januára 2027. Dovtedy ho môžeš vyskúšať, potrebuješ na to internet a zadný fotoaparát. Bude ti chýbať?\n\nZdroje: MojAndroid, TOUCHIT\n\nVytvorené s pomocou AI. Zdroje sú uvedené vyššie.\n\nFoto: MAILAI / Pixabay\n\n#GooglePixel #fotenie #smartfóny #technológie #umeláinteligencia",
+  "images": 6,
+  "instagram_id": null,
+  "approved": true
+}
