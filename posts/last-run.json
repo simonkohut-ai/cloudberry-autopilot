@@ -1,13 +1,13 @@
 {
   "date": "2027-01-01",
-  "result": "created",
+  "result": "published",
   "detail": "Google odstráni z telefónov Pixel 10 a Pixel 11 funkciu Fotografický asistent.",
   "problem": null,
   "instagram_error": null,
   "cost": 0.114,
   "started_by": "external",
   "run": "53088736892-1",
-  "saved_at": "2027-01-01T05:32:40+01:00",
+  "saved_at": "2027-01-01T06:00:32+01:00",
   "costs": {
     "2026-12": 0.1826,
     "2027-01": 0.114
