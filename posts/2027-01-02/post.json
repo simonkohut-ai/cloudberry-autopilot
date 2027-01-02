@@ -1,0 +1,113 @@
+{
+  "topic": "Hodinky Samsung Galaxy Watch môžu po aktualizácii One UI 9 Watch nesprávne merať HRV a Samsung chystá opravu.",
+  "cover_title": "Galaxy Watch po aktualizácii môžu zle merať HRV",
+  "cover_subtitle": "Samsung o probléme vie a chystá opravu. Kedy príde, zatiaľ nie je jasné.",
+  "slides": [
+    {
+      "title": "Čo sa deje",
+      "body": "Po aktualizácii One UI 9 Watch hlásia používatelia výrazne nižšie hodnoty HRV. Weby o tom písali na prelome rokov 2026 a 2027."
+    },
+    {
+      "title": "Koho sa to týka",
+      "body": "Majiteľov Galaxy Watch s touto aktualizáciou, ktorým hodnota HRV zrazu klesla. Podľa českého webu mobilenet.cz niektorí hlásia pokles zhruba o polovicu."
+    },
+    {
+      "title": "HRV po ľudsky",
+      "body": "Je to variabilita srdcovej frekvencie, teda to, ako sa menia časové intervaly medzi údermi srdca. Môže napríklad pomôcť odhadnúť, ako si telo oddýchlo."
+    },
+    {
+      "title": "Čo to znamená pre teba",
+      "body": "Náhly prepad po aktualizácii ber s rezervou, môže ísť o chybu softvéru. Oprava má podľa Samsungu prísť v niektorej z ďalších aktualizácií."
+    }
+  ],
+  "closing": "Náš tip: keď sa číslo na hodinkách zrazu skokovo zmení, pozri sa aj na to, či medzitým nedostali aktualizáciu.",
+  "caption": "Hodinky ti zrazu ukazujú oveľa nižšie HRV? Po aktualizácii One UI 9 Watch to hlásia viacerí používatelia Galaxy Watch. Samsung o probléme vie a sľubuje nápravu, termín však zatiaľ nie je jasný. Stalo sa to aj tebe?",
+  "hashtags": [
+    "#Samsung",
+    "#GalaxyWatch",
+    "#HRV",
+    "#inteligentnéhodinky",
+    "#aktualizácia"
+  ],
+  "photo_searches": [
+    "person checking smartwatch in bed",
+    "man looking at smartwatch",
+    "smartwatch on wrist"
+  ],
+  "sources": [
+    {
+      "publisher": "TOUCHIT",
+      "url": "https://touchit.sk/samsung-galaxy-watch-hrv-bug/960210/",
+      "official": false
+    },
+    {
+      "publisher": "mobilenet.cz",
+      "url": "https://mobilenet.cz/clanky/uzivatele-galaxy-watch-hlasi-vyrazny-propad-hrv-problem-zrejme-zpusobil-update-55890",
+      "official": false
+    }
+  ],
+  "claims": [
+    {
+      "claim": "Po aktualizácii One UI 9 Watch majú Galaxy Watch problém s meraním HRV a viacerí používatelia hlásia výrazne nižšie hodnoty.",
+      "source_url": "https://touchit.sk/samsung-galaxy-watch-hrv-bug/960210/"
+    },
+    {
+      "claim": "Po aktualizácii One UI 9 Watch majú Galaxy Watch problém s meraním HRV a viacerí používatelia hlásia výrazne nižšie hodnoty.",
+      "source_url": "https://mobilenet.cz/clanky/uzivatele-galaxy-watch-hlasi-vyrazny-propad-hrv-problem-zrejme-zpusobil-update-55890"
+    },
+    {
+      "claim": "Weby o probléme písali na prelome rokov 2026 a 2027 (1. januára 2027).",
+      "source_url": "https://touchit.sk/samsung-galaxy-watch-hrv-bug/960210/"
+    },
+    {
+      "claim": "Weby o probléme písali na prelome rokov 2026 a 2027 (31. decembra 2026).",
+      "source_url": "https://mobilenet.cz/clanky/uzivatele-galaxy-watch-hlasi-vyrazny-propad-hrv-problem-zrejme-zpusobil-update-55890"
+    },
+    {
+      "claim": "Niektorí používatelia hlásia pokles hodnôt HRV približne o 50 %.",
+      "source_url": "https://mobilenet.cz/clanky/uzivatele-galaxy-watch-hlasi-vyrazny-propad-hrv-problem-zrejme-zpusobil-update-55890"
+    },
+    {
+      "claim": "HRV vyjadruje zmeny časových intervalov medzi jednotlivými údermi srdca.",
+      "source_url": "https://touchit.sk/samsung-galaxy-watch-hrv-bug/960210/"
+    },
+    {
+      "claim": "HRV vyjadruje zmeny časových intervalov medzi jednotlivými údermi srdca.",
+      "source_url": "https://mobilenet.cz/clanky/uzivatele-galaxy-watch-hlasi-vyrazny-propad-hrv-problem-zrejme-zpusobil-update-55890"
+    },
+    {
+      "claim": "Sledovanie HRV môže pomôcť pri vyhodnocovaní regenerácie organizmu.",
+      "source_url": "https://touchit.sk/samsung-galaxy-watch-hrv-bug/960210/"
+    },
+    {
+      "claim": "HRV sa používa ako jeden z ukazovateľov súvisiacich s regeneráciou organizmu.",
+      "source_url": "https://mobilenet.cz/clanky/uzivatele-galaxy-watch-hlasi-vyrazny-propad-hrv-problem-zrejme-zpusobil-update-55890"
+    },
+    {
+      "claim": "Náhle zmeny HRV po aktualizácii treba brať s rezervou, môže ísť o softvérovú chybu.",
+      "source_url": "https://touchit.sk/samsung-galaxy-watch-hrv-bug/960210/"
+    },
+    {
+      "claim": "Náhle zmeny HRV treba brať s rezervou.",
+      "source_url": "https://mobilenet.cz/clanky/uzivatele-galaxy-watch-hlasi-vyrazny-propad-hrv-problem-zrejme-zpusobil-update-55890"
+    },
+    {
+      "claim": "Samsung o probléme vie a opravu plánuje v niektorej z budúcich aktualizácií.",
+      "source_url": "https://touchit.sk/samsung-galaxy-watch-hrv-bug/960210/"
+    },
+    {
+      "claim": "Samsung o probléme vie a podľa vyjadrenia svojho zástupcu plánuje opravu v niektorej z budúcich aktualizácií.",
+      "source_url": "https://mobilenet.cz/clanky/uzivatele-galaxy-watch-hlasi-vyrazny-propad-hrv-problem-zrejme-zpusobil-update-55890"
+    },
+    {
+      "claim": "Zatiaľ nie je jasné, kedy oprava príde.",
+      "source_url": "https://mobilenet.cz/clanky/uzivatele-galaxy-watch-hlasi-vyrazny-propad-hrv-problem-zrejme-zpusobil-update-55890"
+    }
+  ],
+  "photo": null,
+  "alt_text": "Titulná grafika CloudBerry s nadpisom: Galaxy Watch po aktualizácii môžu zle merať HRV.",
+  "full_caption": "Hodinky ti zrazu ukazujú oveľa nižšie HRV? Po aktualizácii One UI 9 Watch to hlásia viacerí používatelia Galaxy Watch. Samsung o probléme vie a sľubuje nápravu, termín však zatiaľ nie je jasný. Stalo sa to aj tebe?\n\nZdroje: TOUCHIT, mobilenet.cz\n\nVytvorené s pomocou AI. Zdroje sú uvedené vyššie.\n\n#Samsung #GalaxyWatch #HRV #inteligentnéhodinky #aktualizácia",
+  "images": 6,
+  "instagram_id": null,
+  "approved": true
+}
