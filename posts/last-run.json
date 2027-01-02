@@ -1,13 +1,13 @@
 {
   "date": "2027-01-02",
-  "result": "created",
+  "result": "published",
   "detail": "Hodinky Samsung Galaxy Watch môžu po aktualizácii One UI 9 Watch nesprávne merať HRV a Samsung chystá opravu.",
   "problem": null,
   "instagram_error": null,
   "cost": 0.117,
   "started_by": "external",
   "run": "53248459903-1",
-  "saved_at": "2027-01-02T05:33:03+01:00",
+  "saved_at": "2027-01-02T06:00:31+01:00",
   "costs": {
     "2026-12": 0.1826,
     "2027-01": 0.231
